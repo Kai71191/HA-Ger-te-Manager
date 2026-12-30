@@ -1,4 +1,4 @@
-"""Signalstärke und Temperatur aller Teilnehmer, gruppiert und gefiltert."""
+"""Wifi, Batterie und Temperatur aller Geräte, gruppiert und gefiltert."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from .const import (
     TEMPERATURE,
 )
 from .settings import settings
-from .websocket import ws_hide, ws_subscribe
+from .websocket import ws_modes, ws_source, ws_subscribe
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 SCRIPT_URL = f"/{DOMAIN}_static/karte.js"
@@ -43,8 +43,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         [StaticPathConfig(SCRIPT_URL, str(script), False)]
     )
     frontend.add_extra_js_url(hass, await _async_script_url(hass))
-    websocket_api.async_register_command(hass, ws_subscribe)
-    websocket_api.async_register_command(hass, ws_hide)
+    for command in (ws_subscribe, ws_modes, ws_source):
+        websocket_api.async_register_command(hass, command)
     return True
 
 

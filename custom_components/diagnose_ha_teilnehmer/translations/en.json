@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Wifi Geräte Manager",
-        "description": "Shows signal strength and temperature of your devices in collapsible groups with counters. Choose which sensors are shown or hidden afterwards with the gear icon or directly in the card."
+        "description": "Shows Wi-Fi signal, battery level and temperature of your devices in one list with collapsible groups and counters. Choose what is shown or hidden afterwards in the card or with the gear icon."
       }
     },
     "abort": {
@@ -15,14 +15,15 @@
       "init": {
         "title": "Settings",
         "menu_options": {
-          "signal": "Signal strength: filters and groups",
+          "signal": "Wi-Fi: filters and groups",
+          "battery": "Battery: filters and groups",
           "temperature": "Temperature: filters and groups",
           "display": "Sidebar"
         }
       },
       "signal": {
-        "title": "Signal strength",
-        "description": "Shows all sensors matching a search pattern. Exclusions always win. In patterns, \\* stands for any characters.",
+        "title": "Wi-Fi",
+        "description": "Shows all sensors matching a search pattern. Exclusions always win. In patterns, \\* stands for any characters. Hide whole integrations in the card's \"Ausblenden\" tab.",
         "data": {
           "exclude": "Hide entities",
           "exclude_patterns": "Exclude pattern",
@@ -39,9 +40,28 @@
           "bad": "Red from this value. Same value as \"Medium from\": no yellow."
         }
       },
+      "battery": {
+        "title": "Battery",
+        "description": "Shows all sensors matching a search pattern. Exclusions always win. In patterns, \\* stands for any characters. Hide whole integrations in the card's \"Ausblenden\" tab.",
+        "data": {
+          "exclude": "Hide entities",
+          "exclude_patterns": "Exclude pattern",
+          "include": "Search pattern",
+          "step": "Group size",
+          "warn": "Low up to",
+          "bad": "Almost empty up to"
+        },
+        "data_description": {
+          "exclude_patterns": "Example: garage hides everything with this word in its entity ID.",
+          "include": "Used to find sensors that report a battery level. Full entity IDs work too.",
+          "step": "10 creates groups such as 21 to 30 %.",
+          "warn": "Yellow up to this value.",
+          "bad": "Red up to this value. Same value as \"Low up to\": no yellow."
+        }
+      },
       "temperature": {
         "title": "Temperature",
-        "description": "Shows all sensors matching a search pattern. Exclusions always win. In patterns, \\* stands for any characters.",
+        "description": "Shows all sensors matching a search pattern. Exclusions always win. In patterns, \\* stands for any characters. Hide whole integrations in the card's \"Ausblenden\" tab.",
         "data": {
           "exclude": "Hide entities",
           "exclude_patterns": "Exclude pattern",

@@ -6,7 +6,13 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 
-from .const import CATEGORIES, CONF_EXCLUDE, DEFAULTS
+from .const import (
+    CATEGORIES,
+    CONF_EXCLUDE,
+    CONF_EXCLUDE_SOURCES,
+    CONF_KEEP,
+    DEFAULTS,
+)
 
 
 def settings(entry: ConfigEntry) -> dict[str, dict[str, Any]]:
@@ -30,15 +36,37 @@ def clean_patterns(patterns: list[str]) -> list[str]:
     return result
 
 
-def with_hidden(
-    entry: ConfigEntry, category: str, entity_id: str, hidden: bool
+def with_modes(entry: ConfigEntry, changes: list[dict[str, str]]) -> dict[str, Any]:
+    """Optionen mit einzeln geänderten Entitäten.
+
+    „hide“ blendet aus, „show“ zeigt trotz Muster oder Integration, „rule“
+    überlässt es wieder den Mustern und Integrationen.
+    """
+    options = dict(entry.options)
+    current = settings(entry)
+    for category in {change["category"] for change in changes}:
+        modes = {
+            change["entity_id"]: change["mode"]
+            for change in changes
+            if change["category"] == category
+        }
+        # Nur Geändertes speichern, damit neue Vorgaben weiter ankommen
+        options[category] = {
+            **options.get(category, {}),
+            **{
+                key: [item for item in current[category][key] if item not in modes]
+                + [item for item, value in modes.items() if value == mode]
+                for key, mode in ((CONF_EXCLUDE, "hide"), (CONF_KEEP, "show"))
+            },
+        }
+    return options
+
+
+def with_source(
+    entry: ConfigEntry, category: str, source: str, hidden: bool
 ) -> dict[str, Any]:
-    """Optionen mit einer aus- oder wieder eingeblendeten Entität."""
-    exclude = [
-        item for item in settings(entry)[category][CONF_EXCLUDE] if item != entity_id
-    ]
-    if hidden:
-        exclude.append(entity_id)
-    # Nur den Ausschluss speichern, damit neue Vorgaben weiter ankommen
-    values = {**entry.options.get(category, {}), CONF_EXCLUDE: exclude}
+    """Optionen mit einer ganz aus- oder eingeblendeten Integration."""
+    current = settings(entry)[category][CONF_EXCLUDE_SOURCES]
+    sources = [item for item in current if item != source] + [source] * hidden
+    values = {**entry.options.get(category, {}), CONF_EXCLUDE_SOURCES: sources}
     return {**entry.options, category: values}

@@ -25,11 +25,13 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    BATTERY,
     CONF_BAD,
     CONF_COLD,
     CONF_EXCLUDE,
     CONF_EXCLUDE_PATTERNS,
     CONF_INCLUDE,
+    CONF_KEEP,
     CONF_PANEL,
     CONF_STEP,
     CONF_WARN,
@@ -54,13 +56,16 @@ def _number(low: int, high: int, unit: str) -> NumberSelector:
 
 
 def _schema(
-    step: NumberSelector, limit: NumberSelector, limits: tuple[str, ...]
+    domains: list[str],
+    step: NumberSelector,
+    limit: NumberSelector,
+    limits: tuple[str, ...] = (CONF_WARN, CONF_BAD),
 ) -> vol.Schema:
     patterns = TextSelector(TextSelectorConfig(multiple=True))
     return vol.Schema(
         {
             vol.Optional(CONF_EXCLUDE): EntitySelector(
-                EntitySelectorConfig(domain="sensor", multiple=True)
+                EntitySelectorConfig(domain=domains, multiple=True)
             ),
             vol.Optional(CONF_EXCLUDE_PATTERNS): patterns,
             vol.Optional(CONF_INCLUDE): patterns,
@@ -71,11 +76,15 @@ def _schema(
 
 
 _SCHEMAS = {
-    SIGNAL: _schema(
-        _number(2, 50, "dBm"), _number(-120, 0, "dBm"), (CONF_WARN, CONF_BAD)
+    SIGNAL: _schema(["sensor"], _number(2, 50, "dBm"), _number(-120, 0, "dBm")),
+    BATTERY: _schema(
+        ["sensor", "binary_sensor"], _number(5, 50, "%"), _number(0, 100, "%")
     ),
     TEMPERATURE: _schema(
-        _number(1, 50, "°"), _number(-50, 300, "°"), (CONF_COLD, CONF_WARN, CONF_BAD)
+        ["sensor"],
+        _number(1, 50, "°"),
+        _number(-50, 300, "°"),
+        (CONF_COLD, CONF_WARN, CONF_BAD),
     ),
 }
 
@@ -109,7 +118,7 @@ class ManagerOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Bereich wählen."""
         return self.async_show_menu(
-            step_id="init", menu_options=[SIGNAL, TEMPERATURE, "display"]
+            step_id="init", menu_options=[SIGNAL, BATTERY, TEMPERATURE, "display"]
         )
 
     async def async_step_signal(
@@ -117,6 +126,12 @@ class ManagerOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Signalstärke."""
         return self._category(SIGNAL, user_input)
+
+    async def async_step_battery(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Batterie."""
+        return self._category(BATTERY, user_input)
 
     async def async_step_temperature(
         self, user_input: dict[str, Any] | None = None
@@ -128,6 +143,8 @@ class ManagerOptionsFlow(OptionsFlow):
         self, category: str, user_input: dict[str, Any] | None
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+        options = self.config_entry.options
+        current = settings(self.config_entry)[category]
         if user_input is not None:
             data = {
                 CONF_EXCLUDE: user_input.get(CONF_EXCLUDE, []),
@@ -141,9 +158,9 @@ class ManagerOptionsFlow(OptionsFlow):
                     if key in user_input
                 },
             }
-            # Bei der Signalstärke ist weniger schlechter, bei der Temperatur mehr
+            # Bei Wifi und Batterie ist weniger schlechter, bei der Temperatur mehr
             low, high = data[CONF_WARN], data[CONF_BAD]
-            if category == SIGNAL:
+            if category != TEMPERATURE:
                 low, high = high, low
             if not data[CONF_INCLUDE]:
                 errors[CONF_INCLUDE] = "empty"
@@ -152,16 +169,20 @@ class ManagerOptionsFlow(OptionsFlow):
             if data.get(CONF_COLD, data[CONF_WARN]) > data[CONF_WARN]:
                 errors[CONF_COLD] = "cold"
             if not errors:
+                # Was nur die Karte einstellt, bleibt dabei erhalten
+                data[CONF_KEEP] = [
+                    item
+                    for item in current[CONF_KEEP]
+                    if item not in data[CONF_EXCLUDE]
+                ]
                 return self.async_create_entry(
-                    data={**self.config_entry.options, category: data}
+                    data={**options, category: {**options.get(category, {}), **data}}
                 )
         return self.async_show_form(
             step_id=category,
             data_schema=self.add_suggested_values_to_schema(
                 _SCHEMAS[category],
-                settings(self.config_entry)[category]
-                if user_input is None
-                else user_input,
+                current if user_input is None else user_input,
             ),
             errors=errors,
         )

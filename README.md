@@ -1,13 +1,14 @@
 # Wifi Geräte Manager für Home Assistant
 
-Zeigt die Signalstärke (WLAN, Bluetooth) und die Temperatur deiner Geräte in aufklappbaren Gruppen mit Zähler. Getestet mit Home Assistant 2026.10.4 und 2026.12.4.
+Zeigt Wifi-Signal, Batteriestand und Temperatur deiner Geräte in einer Liste, eine Zeile pro Gerät. Getestet mit Home Assistant 2026.12.4.
 
-![Karten für Signalstärke und Temperatur (Beispieldaten)](docs/vorschau.png)
+![Liste nach Wifi sortiert (Beispieldaten)](docs/vorschau.png)
 
-- **Gruppen mit Zähler:** zum Beispiel -80 bis -89 dBm oder 40 bis 45 °C, die schlechtesten Werte stehen oben
-- **Zähler oben antippen:** zeigt nur schwache, heiße oder nicht erreichbare Teilnehmer
+- **Sortieren nach Wifi, Batterie oder Temperatur:** über die Reiter oben. Die anderen Werte des Geräts stehen daneben, auf dem Handy darunter
+- **Gruppen mit Zähler:** zum Beispiel -80 bis -89 dBm, 21 bis 30 % oder 40 bis 45 °C, die schlechtesten Werte stehen oben
+- **Zähler oben antippen:** zeigt nur schwache, fast leere, heiße, kalte oder nicht erreichbare Geräte
 - **Suche:** nach Name, Bereich oder Entität
-- **Ausschlussfilter:** getrennt für Signalstärke und Temperatur, einzeln oder per Muster
+- **Ausblenden:** einzelne Werte, ganze Geräte, ganze Integrationen oder per Muster
 - **Seite in der Seitenleiste** und **Karte fürs Dashboard**
 
 Die Integration legt keine Entitäten an und schreibt nichts in die Datenbank. Benötigt Home Assistant 2026.10 oder neuer.
@@ -33,34 +34,50 @@ Im Dashboard **Karte hinzufügen** und „Wifi Geräte Manager“ wählen, oder 
 
 ```yaml
 type: custom:wifi-geraete-manager-card
-ansicht: signal      # alle, signal oder temperatur
-titel: Signalstärken # optional, "" blendet die Überschrift aus
+ansicht: alle        # alle, signal, batterie oder temperatur
+sortierung: signal   # anfangs sortiert nach signal, batterie oder temperatur
+titel: Meine Geräte  # optional, "" blendet die Überschrift aus
 offen: false         # true: Gruppen sind anfangs aufgeklappt
 filter: true         # false: kein Ausblenden in der Karte
 ```
 
-Ein Tippen auf ein Gerät öffnet dessen Verlauf. Karten mit dem früheren Namen `custom:diagnose-ha-teilnehmer-card` funktionieren weiter.
+Ein Tippen auf einen Wert öffnet dessen Verlauf. Karten mit dem früheren Namen `custom:diagnose-ha-teilnehmer-card` funktionieren weiter.
 
-## Geräte ausblenden
+## Was gehört zu einem Gerät?
 
-**In der Karte:** das durchgestrichene Auge neben einem Gerät antippen. Am Computer erscheint es, wenn die Maus auf der Zeile steht. Im Reiter „Ausblenden“ stehen alle gefundenen Sensoren, dort lassen sie sich auch wieder einblenden. Beides sehen nur Administratoren.
+- Alle Sensoren desselben Geräts in Home Assistant stehen in einer Zeile. Kanäle eines Shellys zählen zum Hauptgerät.
+- Dasselbe Gerät aus zwei Integrationen wird zusammengefasst, wenn beide dieselbe MAC-Adresse melden.
+- Hat ein Gerät mehrere Werte einer Art, steht der schlechteste da. „+2“ heißt, dass es zwei weitere gibt.
+- Fehlt der sortierte Wert, steht das Gerät ganz unten, zum Beispiel unter „Ohne Batterie“.
+
+## Ausblenden
+
+**In der Liste:** das durchgestrichene Auge neben einem Gerät antippen. Am Computer erscheint es, wenn die Maus auf der Zeile steht. Hat das Gerät mehrere Werte, wählst du, ob nur einer davon oder das ganze Gerät verschwindet.
+
+**Im Reiter „Ausblenden“:** Hier stehen alle gefundenen Sensoren, getrennt nach Wifi, Batterie und Temperatur.
+
+- **Ganze Integrationen** wie Zigbee2MQTT oder Matter blendest du mit einem Tippen aus, auch künftige Geräte daraus.
+- **Einzelne Sensoren** schaltest du mit dem Auge um. So zeigst du auch ein einzelnes Gerät aus einer ausgeblendeten Integration.
+
+Beides sehen nur Administratoren.
 
 **In den Einstellungen:** **Einstellungen > Geräte & Dienste > Wifi Geräte Manager** öffnen und das Zahnrad antippen.
 
-| Einstellung | Signalstärke | Temperatur | Bedeutung |
+| Einstellung | Wifi | Batterie | Temperatur |
 | --- | --- | --- | --- |
-| Entitäten ausblenden | leer | `sensor.shellyhtg3_temperature` | Einzelne Entitäten, die nicht erscheinen sollen |
-| Ausschluss-Muster | `*garage*`, `*norddach*` | leer | Blendet alles aus, was passt. `garage` wird zu `*garage*` |
-| Such-Muster | `*rssi*`, `*strength*`, `*signalstarke*`, `*signalstaerke*` | `*shelly*temp*`, `sensor.kochen_pro_3em_temperature`, `sensor.ogemray25a_*_temperatur` | Welche Sensoren gezeigt werden |
-| Größe der Gruppen | 10 dBm | 5 ° | Schrittweite |
-| Kalt unter | entfällt | 25 ° | Darunter blau |
-| Mittel ab / Warm ab | -70 dBm | 40 ° | Ab hier gelb |
-| Schwach ab / Heiß ab | -80 dBm | 50 ° | Ab hier rot |
+| Entitäten ausblenden | leer | leer | `sensor.shellyhtg3_temperature` |
+| Ausschluss-Muster | `*garage*`, `*norddach*` | `*batteriespannung*` | leer |
+| Such-Muster | `*rssi*`, `*strength*`, `*signalstarke*`, `*signalstaerke*` | `*batterie*`, `*battery*` | `*shelly*temp*`, `sensor.kochen_pro_3em_temperature`, `sensor.ogemray25a_*_temperatur` |
+| Größe der Gruppen | 10 dBm | 10 % | 5 ° |
+| Blau | entfällt | entfällt | unter 25 ° |
+| Gelb | ab -70 dBm | bis 30 % | ab 40 ° |
+| Rot | ab -80 dBm | bis 10 % | ab 50 ° |
 
-- Der Ausschluss geht immer vor.
+- Der Ausschluss geht den Such-Mustern vor. `garage` wird zu `*garage*`.
+- Bei der Batterie zählen nur Sensoren, die einen Batteriestand in Prozent oder „Batterie schwach“ melden.
 - Dazwischen ist alles grün. Sind die gelbe und die rote Grenze gleich, entfällt Gelb.
 - Ein Wert genau auf der Grenze gehört bei der Temperatur zur höheren Gruppe: 45,0 °C steht in 45 bis 50 °C.
-- „Nicht erreichbar“ sammelt Sensoren ohne Wert, „Ohne dBm-Wert“ solche mit anderer Einheit, zum Beispiel Prozent.
+- „Nicht erreichbar“ sammelt Sensoren ohne Wert, „Mit anderer Einheit“ zum Beispiel ein Signal in Prozent.
 - Die Einstellungen gelten für alle Karten und die Seitenleiste. Diese lässt sich über das Zahnrad abschalten.
 
 ## Gestaltung

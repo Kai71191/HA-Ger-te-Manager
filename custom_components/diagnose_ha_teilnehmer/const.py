@@ -12,12 +12,15 @@ PANEL_URL = "wifi-geraete-manager"
 SIGNAL_UPDATE = f"{DOMAIN}_update"
 
 SIGNAL = "signal"
+BATTERY = "battery"
 TEMPERATURE = "temperature"
-CATEGORIES = (SIGNAL, TEMPERATURE)
+CATEGORIES = (SIGNAL, BATTERY, TEMPERATURE)
 
 CONF_INCLUDE = "include"
 CONF_EXCLUDE = "exclude"
 CONF_EXCLUDE_PATTERNS = "exclude_patterns"
+CONF_EXCLUDE_SOURCES = "exclude_sources"
+CONF_KEEP = "keep"
 CONF_STEP = "step"
 CONF_COLD = "cold"
 CONF_WARN = "warn"
@@ -29,9 +32,21 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         CONF_INCLUDE: ["*rssi*", "*strength*", "*signalstarke*", "*signalstaerke*"],
         CONF_EXCLUDE: [],
         CONF_EXCLUDE_PATTERNS: ["*garage*", "*norddach*"],
+        CONF_EXCLUDE_SOURCES: [],
+        CONF_KEEP: [],
         CONF_STEP: 10,
         CONF_WARN: -70,
         CONF_BAD: -80,
+    },
+    BATTERY: {
+        CONF_INCLUDE: ["*batterie*", "*battery*"],
+        CONF_EXCLUDE: [],
+        CONF_EXCLUDE_PATTERNS: ["*batteriespannung*"],
+        CONF_EXCLUDE_SOURCES: [],
+        CONF_KEEP: [],
+        CONF_STEP: 10,
+        CONF_WARN: 30,
+        CONF_BAD: 10,
     },
     TEMPERATURE: {
         CONF_INCLUDE: [
@@ -41,6 +56,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         ],
         CONF_EXCLUDE: ["sensor.shellyhtg3_temperature"],
         CONF_EXCLUDE_PATTERNS: [],
+        CONF_EXCLUDE_SOURCES: [],
+        CONF_KEEP: [],
         CONF_STEP: 5,
         CONF_COLD: 25,
         CONF_WARN: 40,

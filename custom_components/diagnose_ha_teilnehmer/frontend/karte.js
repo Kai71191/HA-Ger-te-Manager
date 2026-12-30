@@ -1,4 +1,4 @@
-/* Karte und Seitenleiste: Signalstärke und Temperatur in Gruppen. */
+/* Karte und Seitenleiste: Wifi, Batterie und Temperatur je Gerät, in Gruppen. */
 (async () => {
   const DOMAIN = "diagnose_ha_teilnehmer";
   const CARD = "wifi-geraete-manager-card";
@@ -13,25 +13,44 @@
   ]);
   if (customElements.get(CARD)) return;
 
-  const VIEWS = {
+  /* Stufen von schlecht nach gut. „order“ sagt, ob hohe Gruppennummern schlechter
+     sind, „worse“ dasselbe für die Werte. */
+  const KINDS = {
     signal: {
-      name: "Signalstärke", title: "Signalstärken", icon: "mdi:wifi",
-      levels: { good: "Gut", warn: "Mittel", bad: "Schwach", none: "Nicht erreichbar", other: "Ohne dBm-Wert" },
-      icons: { good: "mdi:wifi-strength-4", warn: "mdi:wifi-strength-2", bad: "mdi:wifi-strength-1", none: "mdi:wifi-strength-off-outline", other: "mdi:help-circle-outline" },
+      name: "Wifi", title: "Signalstärken", icon: "mdi:wifi", missing: "Ohne Wifi-Wert", domains: ["sensor"],
+      levels: { bad: "Schwach", warn: "Mittel", good: "Gut" },
+      icons: { good: "mdi:wifi-strength-4", warn: "mdi:wifi-strength-2", bad: "mdi:wifi-strength-1", none: "mdi:wifi-strength-off-outline" },
       suffix: /[\s_-]+(wi-?fi|wlan|bluetooth|ble)?[\s_-]*(signalst(ä|ae|a)rke|signal[\s_-]*strength|rssi)$/i,
-      worse: -1,
+      worse: -1, order: 1,
+      accepts: () => true,
       fits: (value, unit) => unit === "dBm" || (!unit && value < 0),
       round: Math.round,
       band: (value, step) => Math.max(0, Math.floor(-value / step)),
       label: (n, step) => `${n ? -n * step : 0} bis ${-(n + 1) * step + 1} dBm`,
       fill: (value) => ((value + 100) / 60) * 100,
     },
+    battery: {
+      name: "Batterie", title: "Batteriestände", icon: "mdi:battery", missing: "Ohne Batterie", domains: ["sensor", "binary_sensor"],
+      levels: { bad: "Fast leer", warn: "Niedrig", good: "Gut" },
+      icons: { good: "mdi:battery-high", warn: "mdi:battery-low", bad: "mdi:battery-alert-variant-outline", none: "mdi:battery-unknown" },
+      suffix: /[\s_-]+(batterie(stand|ladung|ladestand)?|batter(y|ie)([\s_-]*(level|low|schwach|niedrig))?|akku(stand)?)$/i,
+      worse: -1, order: -1,
+      // Spannung, Ladezustand als Text und Ähnliches sind keine Batteriestände
+      accepts: ({ device_class: type, unit_of_measurement: unit }, id) =>
+        type === "battery" || (!type && unit === "%" && id.startsWith("sensor.")),
+      fits: (value, unit) => unit === "%",
+      round: Math.round,
+      band: (value, step) => Math.max(1, Math.ceil(value / step)),
+      label: (n, step) => `${n > 1 ? (n - 1) * step + 1 : 0} bis ${Math.min(100, n * step)} %`,
+      fill: (value) => value,
+    },
     temperature: {
-      name: "Temperatur", title: "Temperaturen", icon: "mdi:thermometer",
-      levels: { good: "Normal", cold: "Kalt", warn: "Warm", bad: "Heiß", none: "Nicht erreichbar", other: "Ohne Temperaturwert" },
-      icons: { good: "mdi:thermometer", cold: "mdi:snowflake-thermometer", warn: "mdi:thermometer-high", bad: "mdi:thermometer-alert", none: "mdi:thermometer-off", other: "mdi:help-circle-outline" },
+      name: "Temperatur", title: "Temperaturen", icon: "mdi:thermometer", missing: "Ohne Temperatur", domains: ["sensor"],
+      levels: { bad: "Heiß", warn: "Warm", good: "Normal", cold: "Kalt" },
+      icons: { good: "mdi:thermometer", cold: "mdi:snowflake-thermometer", warn: "mdi:thermometer-high", bad: "mdi:thermometer-alert", none: "mdi:thermometer-off" },
       suffix: /[\s_-]+(temperatur|temperature)$/i,
-      worse: 1,
+      worse: 1, order: 1,
+      accepts: () => true,
       fits: (value, unit) => /^°/.test(unit || ""),
       round: (value) => Math.round(value * 10) / 10,
       band: (value, step) => Math.floor(value / step),
@@ -40,7 +59,16 @@
     },
   };
   const FILTER = "filter";
-  const CHOICES = { alle: ["signal", "temperature"], signal: ["signal"], temperatur: ["temperature"] };
+  const CHOICES = { alle: Object.keys(KINDS), signal: ["signal"], batterie: ["battery"], temperatur: ["temperature"] };
+  /* Gruppen ohne Zahl: Überschrift und Platz in der Reihenfolge */
+  const SPECIAL = {
+    low: { rank: 1e6, label: "Meldet schwache Batterie" },
+    ok: { rank: -1e6, label: "Meldet Batterie in Ordnung" },
+    other: { rank: -2e6, label: "Mit anderer Einheit", icon: "mdi:help-circle-outline" },
+    none: { rank: -3e6, label: "Nicht erreichbar" },
+    missing: { rank: -4e6, icon: "mdi:minus-circle-outline" },
+  };
+  const RANKED = ["bad", "warn", "cold", "good"];
   /* Aufgeklappte Gruppen überstehen so den Wechsel zwischen Dashboards. */
   const MEMORY = new Map();
 
@@ -49,6 +77,7 @@
       /[&<>"']/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
     );
+  const byName = (a, b) => a.name.localeCompare(b.name, "de", { numeric: true });
   const matcher = (patterns) => {
     const tests = patterns.map((pattern) => [
       pattern,
@@ -67,7 +96,7 @@
     .titled .content { padding-top:0; margin-top:-12px; }
     button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     button:focus-visible, input:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
-    .good { --c:var(--good); } .warn { --c:var(--warn); } .bad { --c:var(--bad); } .cold { --c:var(--cold); } .none, .other { --c:var(--muted); }
+    .good { --c:var(--good); } .warn { --c:var(--warn); } .bad { --c:var(--bad); } .cold { --c:var(--cold); } .none, .other, .missing { --c:var(--muted); }
 
     .tabs { display:flex; gap:4px; margin-bottom:10px; border-bottom:1px solid var(--line); }
     .tab { flex:1 1 auto; min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 6px;
@@ -111,10 +140,28 @@
     .text b, .text small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .text b { font-weight:500; }
     .text small { font-size:.85em; color:var(--muted); }
-    .value { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
-    .pill { font-size:.82em; line-height:1.5; padding:0 9px; border-radius:11px; border:1px solid var(--c,var(--line)); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .vals { flex:none; display:flex; align-items:center; gap:8px; }
+    .val { display:none; min-height:40px; align-items:center; font-size:.82em; line-height:1.5; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .val.on { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:5px; }
+    .val ha-icon, .also ha-icon { --mdc-icon-size:16px; color:var(--c,var(--muted)); flex:none; }
+    .val sup { font-size:.8em; line-height:1; color:var(--muted); margin-left:3px; }
+    .pill { padding:0 9px; border-radius:11px; border:1px solid var(--c,var(--line)); }
     .bar { width:64px; height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
     .bar i { display:block; height:100%; border-radius:3px; background:var(--c); }
+    .also { display:flex; flex-wrap:wrap; gap:0 12px; margin-top:2px; font-size:.85em; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .also span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+    .ask { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0 12px; font-size:.9em; }
+    .ask span { flex:1 1 100%; color:var(--muted); }
+    .btn { min-height:36px; padding:6px 12px; border:1px solid var(--line); border-radius:6px; }
+    .btn.quiet { border-color:transparent; color:var(--muted); }
+    .row.asking { flex-wrap:wrap; }
+    .row.asking .ask { flex:1 1 100%; }
+    .sources { padding:10px 0; border-bottom:1px solid var(--line); }
+    .sources p { margin:0 0 8px; font-size:.85em; color:var(--muted); }
+    .sources .chips { margin:0; }
+    .sources .chip { align-items:center; --mdc-icon-size:16px; }
+    .sources .chip.gone { background:var(--soft); }
+    .sources .chip.gone span { text-decoration:line-through; }
     .off .main { opacity:.55; }
     .round.hide { margin-right:-8px; }
     .empty { margin:0; padding:20px 0; text-align:center; line-height:1.5; color:var(--muted); }
@@ -128,14 +175,22 @@
     [hidden] { display:none !important; }
 
     @media (hover:hover) and (pointer:fine) {
-      .head:hover, .more:hover, .round:hover, .chip:hover { background:var(--soft); }
-      .main:hover b { text-decoration:underline; text-underline-offset:3px; }
+      .head:hover, .more:hover, .round:hover, .chip:hover, .btn:hover { background:var(--soft); }
+      .main:hover b, .val:hover { text-decoration:underline; text-underline-offset:3px; }
       .list .round.hide { opacity:0; }
       .list .row:hover .round.hide, .list .row:focus-within .round.hide { opacity:1; }
     }
-    @container (max-width:380px) {
-      .tabs.many .tab span { display:none; }
-      .bar { width:48px; }
+    /* Breit genug: jeder Wert hat seine eigene Spalte */
+    @container (min-width:620px) {
+      .many .vals { display:grid; grid-template-columns:repeat(3,96px); }
+      .many .val { display:flex; justify-content:flex-end; gap:5px; }
+      .many .val.on { flex-direction:column; align-items:flex-end; justify-content:center; }
+      .many .also { display:none; }
+    }
+    @container (max-width:500px) {
+      .tabs.crowded .tab { flex:0 1 auto; padding:8px 10px; }
+      .tabs.crowded .tab.on { flex:1 1 auto; }
+      .tabs.crowded .tab:not(.on) span { display:none; }
     }
     @media (prefers-reduced-motion:reduce) { .head .chev { transition:none; } }
   `;
@@ -152,7 +207,7 @@
       const $ = (selector) => this.shadowRoot.querySelector(selector);
       this._el = { card: $("ha-card"), tabs: $(".tabs"), chips: $(".chips"), tools: $(".tools"), input: $("input"), body: $(".body"), toast: $(".toast") };
       this._html = {};
-      this._items = {};
+      this._tracked = [];
       this._query = "";
       this._chip = "";
       this._found = new Map();
@@ -177,14 +232,12 @@
     /* ---- Schnittstelle zu Home Assistant ---- */
     static getStubConfig() { return { ansicht: "alle" }; }
     static getConfigForm() {
-      const labels = { ansicht: "Anzeigen", titel: "Überschrift", offen: "Gruppen anfangs aufgeklappt", filter: "Ausblenden in der Karte erlauben (nur Administratoren)" };
+      const labels = { ansicht: "Anzeigen", sortierung: "Anfangs sortiert nach", titel: "Überschrift", offen: "Gruppen anfangs aufgeklappt", filter: "Ausblenden in der Karte erlauben (nur Administratoren)" };
+      const select = (options) => ({ select: { mode: "dropdown", options: Object.entries(options).map(([value, label]) => ({ value, label })) } });
       return {
         schema: [
-          { name: "ansicht", default: "alle", selector: { select: { mode: "dropdown", options: [
-            { value: "alle", label: "Signalstärke und Temperatur" },
-            { value: "signal", label: "Nur Signalstärke" },
-            { value: "temperatur", label: "Nur Temperatur" },
-          ] } } },
+          { name: "ansicht", default: "alle", selector: select({ alle: "Wifi, Batterie und Temperatur", signal: "Nur Wifi", batterie: "Nur Batterie", temperatur: "Nur Temperatur" }) },
+          { name: "sortierung", default: "signal", selector: select({ signal: "Wifi", batterie: "Batterie", temperatur: "Temperatur" }) },
           { name: "titel", selector: { text: {} } },
           { name: "offen", default: false, selector: { boolean: {} } },
           { name: "filter", default: true, selector: { boolean: {} } },
@@ -195,12 +248,15 @@
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 12, min_columns: 6 }; }
     setConfig(config) {
-      const { ansicht = "alle" } = config;
+      const { ansicht = "alle", sortierung } = config;
       if (!CHOICES[ansicht]) throw new Error(`Unbekannte Ansicht „${ansicht}“. Möglich: ${Object.keys(CHOICES).join(", ")}`);
+      if (sortierung && (sortierung === "alle" || !CHOICES[sortierung])) throw new Error(`Unbekannte Sortierung „${sortierung}“. Möglich: signal, batterie, temperatur`);
+      const [wish] = CHOICES[sortierung || "signal"];
+      if (sortierung !== this._config?.sortierung) this._view = wish;
       this._config = config;
-      this._views = CHOICES[ansicht];
-      if (!this._views.includes(this._view)) this._view = this._views[0];
-      const title = config.titel ?? (this._views.length > 1 ? "Wifi Geräte Manager" : VIEWS[this._view].title);
+      this._kinds = CHOICES[ansicht];
+      if (!this._kinds.includes(this._view)) this._view = this._kinds.includes(wish) ? wish : this._kinds[0];
+      const title = config.titel ?? (this._kinds.length > 1 ? "Wifi Geräte Manager" : KINDS[this._view].title);
       this._el.card.header = title || undefined;
       this._el.card.classList.toggle("titled", Boolean(title));
       this._collect();
@@ -259,55 +315,123 @@
     }
 
     /* ---- Daten ---- */
-    /* Welche Sensoren gehören dazu, und welche sind ausgeblendet? */
+    /* Welche Sensoren gibt es, was ist ausgeblendet, und was gehört zu einem Gerät? */
     _collect() {
       if (!this._hass || !this._settings) return;
       const { states, entities = {}, devices = {}, areas = {} } = this._hass;
-      const sensors = Object.keys(states).filter((id) => id.startsWith("sensor."));
-      for (const view of this._views) {
-        const { include, exclude, exclude_patterns } = this._settings[view];
+      const ids = Object.keys(states);
+      // Kanäle zählen zum Hauptgerät, dieselbe Adresse in zwei Integrationen ist ein Gerät
+      const keys = new Map();
+      const links = new Map();
+      const keyOf = (device) => {
+        if (!keys.has(device.id)) {
+          const own = (device.connections || []).map((link) => link.join(" ").toLowerCase());
+          const key = own.map((link) => links.get(link)).find(Boolean) || device.id;
+          for (const link of own) links.set(link, key);
+          keys.set(device.id, key);
+        }
+        return keys.get(device.id);
+      };
+      this._sensors = {};
+      const found = new Map();
+      for (const kind of this._kinds) {
+        const { domains, accepts, suffix } = KINDS[kind];
+        const { include, exclude, exclude_patterns, exclude_sources, keep } = this._settings[kind];
         const wanted = matcher(include);
         const unwanted = matcher(exclude_patterns);
-        const items = sensors.filter(wanted).map((id) => {
-          const entity = entities[id];
-          const device = devices[entity?.device_id];
-          const full = states[id].attributes.friendly_name || id;
-          const links = (device?.connections || []).map(([kind]) => kind);
-          const radio = links.includes("mac") ? "" : links.find((kind) => kind === "bluetooth" || kind === "zigbee");
-          return {
-            id, full, name: full.replace(VIEWS[view].suffix, "").trim() || full,
-            info: [areas[entity?.area_id || device?.area_id]?.name, device?.model].filter(Boolean).join(" · "),
-            radio, hidden: exclude.includes(id), pattern: unwanted(id),
-          };
-        });
-        // Gleiche Kurznamen sagen nichts, dann lieber der ganze Name
-        const names = new Map();
-        for (const item of items) names.set(item.name, (names.get(item.name) || 0) + 1);
-        for (const item of items) if (names.get(item.name) > 1) item.name = item.full;
-        this._items[view] = items.sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
+        const sensors = ids
+          .filter((id) => domains.includes(id.split(".", 1)[0]) && wanted(id) && accepts(states[id].attributes, id))
+          .map((id) => {
+            const entity = entities[id];
+            const own = devices[entity?.device_id];
+            const device = devices[own?.parent_device_id] || own;
+            const full = states[id].attributes.friendly_name || id;
+            const short = full.replace(suffix, "").trim();
+            const source = device?.identifiers?.some(([, value]) => String(value).startsWith("zigbee2mqtt_")) ? "zigbee2mqtt" : entity?.platform || "";
+            const radios = (device?.connections || []).map(([type]) => type);
+            const pattern = unwanted(id);
+            const rule = Boolean(pattern) || exclude_sources.includes(source);
+            const mode = exclude.includes(id) ? "hide" : keep.includes(id) ? "show" : "rule";
+            return {
+              id, kind, full, source, pattern, rule, mode, off: mode === "hide" || (mode === "rule" && rule),
+              name: short || full, key: device ? keyOf(device) : id,
+              // Kanalnamen passen nicht als Name für das ganze Gerät
+              title: short && short !== full && own === device ? short : "",
+              device: device?.name_by_user || device?.name,
+              info: [areas[device?.area_id || own?.area_id || entity?.area_id]?.name, device?.model].filter(Boolean).join(" · "),
+              radio: radios.includes("mac") ? "" : source === "zigbee2mqtt" ? "zigbee" : radios.find((type) => type === "bluetooth" || type === "zigbee"),
+            };
+          });
+        this._rename(sensors, (sensor) => sensor.full);
+        this._sensors[kind] = sensors.sort(byName);
+        for (const sensor of sensors) {
+          if (sensor.off) continue;
+          if (!found.has(sensor.key)) found.set(sensor.key, { key: sensor.key, sensors: {} });
+          (found.get(sensor.key).sensors[kind] ??= []).push(sensor);
+        }
       }
-      this._tracked = [...new Set(this._views.flatMap((view) => this._items[view].filter((i) => !i.hidden && !i.pattern).map((i) => i.id)))];
+      this._devices = [...found.values()].map((device) => {
+        const lists = Object.values(device.sensors);
+        const all = lists.flat();
+        const [first] = all;
+        return {
+          ...device, source: first.source, info: all.find((sensor) => sensor.info)?.info || "", radio: first.radio,
+          name: lists.find((list) => list.length === 1 && list[0].title)?.[0].title || first.device || first.name,
+        };
+      }).sort(byName);
+      this._tracked = this._devices.flatMap((device) => Object.values(device.sensors).flat().map((sensor) => sensor.id));
     }
-    /* Aktuelle Werte der sichtbaren Sensoren mit Stufe und Gruppe */
-    _measure(view) {
-      const kind = VIEWS[view];
-      const { step, cold, warn, bad } = this._settings[view];
-      return this._items[view].filter((item) => !item.hidden && !item.pattern).map((item) => {
-        const state = this._hass.states[item.id];
-        const unit = state?.attributes.unit_of_measurement;
-        if (!state || ["unavailable", "unknown"].includes(state.state)) return { ...item, level: "none", group: "none", text: "–" };
-        const raw = state.state.trim() === "" ? NaN : Number(state.state);
-        const text = this._hass.formatEntityState?.(state) ?? `${state.state} ${unit || ""}`;
-        if (!Number.isFinite(raw) || !kind.fits(raw, unit)) return { ...item, level: "other", group: "other", text };
-        const value = kind.round(raw);
-        const worse = (limit) => (value - limit) * kind.worse >= 0;
-        const band = kind.band(value, step);
-        return { ...item, value, text, level: worse(bad) ? "bad" : worse(warn) ? "warn" : value < cold ? "cold" : "good", group: band, label: kind.label(band, step, unit) };
+    /* Gleiche Kurznamen sagen nichts, dann lieber der ganze Name */
+    _rename(items, better) {
+      const names = new Map();
+      for (const { name } of items) names.set(name, (names.get(name) || 0) + 1);
+      for (const item of items) if (names.get(item.name) > 1) item.name = better(item);
+    }
+    /* Wert, Stufe und Gruppe. „score“ findet den schlechtesten Wert eines Geräts. */
+    _measure({ id, kind }) {
+      const { fits, round, worse, band, label, order, icons } = KINDS[kind];
+      const { step, cold, warn, bad } = this._settings[kind];
+      const state = this._hass.states[id];
+      const make = (level, group, text, score, more) => ({ id, level, group, text, score, icon: icons[level] || SPECIAL[level].icon, rank: SPECIAL[group]?.rank, ...more });
+      if (!state || ["unavailable", "unknown"].includes(state.state)) return make("none", "none", "–", -3e9);
+      if (id.startsWith("binary_sensor.")) return state.state === "on" ? make("bad", "low", "Schwach", 1e9) : make("good", "ok", "OK", -1e9);
+      const unit = state.attributes.unit_of_measurement;
+      const raw = state.state.trim() === "" ? NaN : Number(state.state);
+      const text = this._hass.formatEntityState?.(state) ?? `${state.state} ${unit || ""}`;
+      if (!Number.isFinite(raw) || !fits(raw, unit)) return make("other", "other", text, -2e9);
+      const value = round(raw);
+      const past = (limit) => (value - limit) * worse >= 0;
+      const group = band(value, step);
+      return make(past(bad) ? "bad" : past(warn) ? "warn" : value < cold ? "cold" : "good", group, text, value * worse, { value, label: label(group, step, unit), rank: group * order });
+    }
+    /* Je Gerät und Art der schlechteste Wert */
+    _values() {
+      return this._devices.map((device) => {
+        const values = {};
+        for (const [kind, sensors] of Object.entries(device.sensors)) {
+          const measured = sensors.map((sensor) => this._measure(sensor)).sort((a, b) => b.score - a.score);
+          const more = measured.filter((item) => item.value !== undefined).length - 1;
+          values[kind] = { ...measured[0], more: measured[0].value === undefined ? 0 : more };
+        }
+        return { ...device, values };
       });
     }
     get _admin() { return this._hass?.user?.is_admin && this._config.filter !== false; }
-    _matches(item) {
-      return !this._query || [item.full, item.info, item.id].some((text) => text.toLowerCase().includes(this._query));
+    _matches(...texts) {
+      return !this._query || texts.flat().some((text) => text?.toLowerCase().includes(this._query));
+    }
+    _sourceName(source) {
+      return source === "zigbee2mqtt" ? "Zigbee2MQTT" : this._localize?.(`component.${source}.title`) || source;
+    }
+    /* Die Namen der Integrationen lädt Home Assistant erst auf Anfrage */
+    async _loadNames() {
+      const sources = [...new Set(Object.values(this._sensors).flat().map((sensor) => sensor.source))].filter((source) => source && source !== "zigbee2mqtt").sort();
+      if (this._named === sources.join()) return;
+      this._named = sources.join();
+      try {
+        this._localize = (await this._hass.loadBackendTranslation?.("title", sources)) || this._hass.localize;
+        this._render();
+      } catch { /* dann bleibt es beim technischen Namen */ }
     }
 
     /* ---- Anzeige ---- */
@@ -335,20 +459,21 @@
       const ready = this._hass && this._settings && !this._error;
       for (const part of ["tabs", "chips", "tools"]) this._el[part].hidden = !ready;
       if (!ready) return this._put("body", `<p class="empty">${this._error || "Wird geladen …"}</p>`);
-      const data = Object.fromEntries(this._views.map((view) => [view, this._measure(view)]));
-      if (this._view === FILTER && !this._admin) this._view = this._views[0];
-      const tabs = [...this._views, ...(this._admin ? [FILTER] : [])];
+      const devices = this._values();
+      if (this._view === FILTER && !this._admin) this._view = this._kinds[0];
+      const tabs = [...this._kinds, ...(this._admin ? [FILTER] : [])];
       this._el.tabs.hidden = tabs.length < 2;
-      this._el.tabs.classList.toggle("many", tabs.length > 2);
+      this._el.tabs.classList.toggle("crowded", tabs.length > 2);
       this._put("tabs", tabs.map((view) => {
-        const { name, icon } = VIEWS[view] || { name: "Ausblenden", icon: "mdi:eye-off-outline" };
-        const bad = data[view]?.filter((item) => item.level === "bad").length;
+        const kind = KINDS[view];
+        const name = kind?.name || "Ausblenden";
+        const bad = kind ? devices.filter((device) => device.values[view]?.level === "bad").length : 0;
         const on = view === this._view;
-        return `<button class="tab ${on ? "on" : ""}" role="tab" aria-selected="${on}" aria-label="${name}" title="${name}" data-key="tab-${view}" data-tab="${view}">
-          <ha-icon icon="${icon}"></ha-icon><span>${name}</span>${bad ? `<em title="${VIEWS[view].levels.bad}">${bad}</em>` : ""}</button>`;
+        return `<button class="tab ${on ? "on" : ""}" role="tab" aria-selected="${on}" aria-label="${name}" title="${kind ? `Nach ${name} sortieren` : name}" data-key="tab-${view}" data-tab="${view}">
+          <ha-icon icon="${kind?.icon || "mdi:eye-off-outline"}"></ha-icon><span>${name}</span>${bad ? `<em title="${kind.levels.bad}">${bad}</em>` : ""}</button>`;
       }).join(""));
       if (this._view === FILTER) this._renderFilter();
-      else this._renderList(data[this._view]);
+      else this._renderList(devices);
     }
     _chips(list) {
       this._put("chips", list.map(([key, count, text, level]) =>
@@ -357,7 +482,8 @@
     }
     _isOpen(key) {
       // Gesuchtes gleich zeigen, ohne die gemerkten Gruppen zu ändern
-      return this._query || this._chip ? this._found.get(key) ?? true : MEMORY.get(key) ?? Boolean(this._config.offen);
+      if (this._query || this._chip) return this._found.get(key) ?? true;
+      return MEMORY.get(key) ?? Boolean(this._config.offen && !key.endsWith(":missing"));
     }
     _toggle(key, open) { (this._query || this._chip ? this._found : MEMORY).set(key, open); }
     _group({ key, icon, level, label, note, count }, rows) {
@@ -366,75 +492,118 @@
         <ha-icon icon="${icon}"></ha-icon><span class="label">${label}${note ? `<small>${note}</small>` : ""}</span><span class="count">${count}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>
         ${open ? `<div class="rows">${rows()}</div>` : ""}</section>`;
     }
-    _renderList(items) {
+
+    _renderList(devices) {
       const view = this._view;
-      const { levels, icons, worse, fill } = VIEWS[view];
-      const count = (level) => items.filter((item) => item.level === level).length;
+      const { levels, icons, missing } = KINDS[view];
       const { warn, bad } = this._settings[view];
+      const count = (level) => devices.filter((device) => device.values[view]?.level === level).length;
       this._chips([
-        ["", items.length, "Teilnehmer"], ["bad", count("bad"), levels.bad, "bad"],
-        ...(warn === bad ? [] : [["warn", count("warn"), levels.warn, "warn"]]),
-        ["good", count("good"), levels.good, "good"],
-        ...(levels.cold ? [["cold", count("cold"), levels.cold, "cold"]] : []),
-        ["none", count("none"), levels.none, "bad"],
+        ["", devices.length, "Geräte"],
+        ...["bad", "warn", "good", "cold"].filter((level) => levels[level] && !(level === "warn" && warn === bad)).map((level) => [level, count(level), levels[level], level]),
+        ["none", count("none"), SPECIAL.none.label, "bad"],
       ]);
       const groups = new Map();
-      for (const item of items) {
-        if ((this._chip && item.level !== this._chip) || !this._matches(item)) continue;
-        if (!groups.has(item.group)) groups.set(item.group, []);
-        groups.get(item.group).push(item);
+      for (const device of devices) {
+        const value = device.values[view];
+        if (this._chip && value?.level !== this._chip) continue;
+        if (!this._matches(device.name, device.info, Object.values(device.sensors).flat().map((sensor) => sensor.id))) continue;
+        const group = value ? value.group : "missing";
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push(device);
       }
-      // Schlechteste Werte zuerst, ohne Wert ganz unten
-      const rank = (group) => (group === "none" ? -1e6 : group === "other" ? -2e6 : group);
-      const html = [...groups].sort(([a], [b]) => rank(b) - rank(a)).map(([group, list]) => {
-        const found = ["bad", "warn", "cold", "good"].filter((name) => list.some((item) => item.level === name));
-        const level = found[0] || list[0].level;
-        const banded = typeof group === "number";
+      const rank = ([group, [device]]) => device.values[view]?.rank ?? SPECIAL[group].rank;
+      const html = [...groups].sort((a, b) => rank(b) - rank(a)).map(([group, list]) => {
+        const found = RANKED.filter((level) => list.some((device) => device.values[view]?.level === level));
+        const level = found[0] || group;
+        const label = group === "missing" ? missing : SPECIAL[group]?.label || list[0].values[view].label;
         return this._group(
-          { key: `${view}:${group}`, icon: icons[level], level, count: list.length,
-            label: banded ? list[0].label : levels[group], note: banded ? found.map((name) => levels[name]).join(", ") : "" },
-          () => list.sort((a, b) => (b.value - a.value) * worse || 0).map((item) => {
-            const radio = view === "signal" && item.radio;
-            return `<div class="row ${item.level}"><button class="main" data-key="${item.id}" data-info="${item.id}" title="${esc(item.full)}">
-              <ha-icon icon="${radio ? `mdi:${radio}` : icons[item.level]}"></ha-icon><span class="text"><b>${esc(item.name)}</b><small>${esc(item.info || item.id)}</small></span>
-              <span class="value"><span class="pill">${esc(item.text)}</span>${item.value === undefined ? "" : `<span class="bar"><i style="width:${Math.min(100, Math.max(4, fill(item.value))).toFixed(0)}%"></i></span>`}</span></button>
-              ${this._admin ? `<button class="round hide" data-key="hide-${item.id}" data-hide="${view}" data-id="${item.id}" title="Ausblenden" aria-label="${esc(item.name)} ausblenden"><ha-icon icon="mdi:eye-off-outline"></ha-icon></button>` : ""}</div>`;
-          }).join("")
+          { key: `${view}:${group}`, icon: icons[level] || SPECIAL[group].icon, level, label, count: list.length,
+            note: SPECIAL[group] ? "" : found.map((name) => levels[name]).join(", ") },
+          () => list.sort((a, b) => (b.values[view]?.score ?? 0) - (a.values[view]?.score ?? 0)).map((device) => this._row(device, view)).join("")
         );
       });
       const nothing = this._query || this._chip ? "Nichts gefunden." : "Kein Sensor passt zu den eingestellten Mustern.";
-      this._put("body", html.length ? `<div class="groups list">${html.join("")}</div>` : `<p class="empty">${nothing}</p>`);
+      this._put("body", html.length ? `<div class="groups list ${this._kinds.length > 1 ? "many" : ""}">${html.join("")}</div>` : `<p class="empty">${nothing}</p>`);
     }
+    _row(device, view) {
+      const { name, info, values, key, radio } = device;
+      const active = values[view];
+      const lead = active || Object.values(values)[0];
+      const kinds = this._kinds.filter((kind) => values[kind]);
+      const text = (value) => `${esc(value.text)}${value.more ? `<sup>+${value.more}</sup>` : ""}`;
+      const hint = (kind) => `${KINDS[kind].name}: ${esc(values[kind].text)}${values[kind].more ? `, schlechtester von ${values[kind].more + 1} Werten` : ""}`;
+      const cells = this._kinds.map((kind) => {
+        const value = values[kind];
+        if (!value) return `<span class="val"></span>`;
+        const attributes = `data-key="${value.id}-${kind}" data-info="${value.id}" title="${hint(kind)}" aria-label="${esc(name)}, ${hint(kind)}"`;
+        if (kind !== view) return `<button class="val ${value.level}" ${attributes}><ha-icon icon="${value.icon}"></ha-icon><span>${text(value)}</span></button>`;
+        const width = value.value === undefined ? null : Math.min(100, Math.max(4, KINDS[kind].fill(value.value))).toFixed(0);
+        return `<button class="val on ${value.level}" ${attributes}><span class="pill">${text(value)}</span>${width === null ? "" : `<span class="bar"><i style="width:${width}%"></i></span>`}</button>`;
+      });
+      const also = kinds.filter((kind) => kind !== view).map((kind) => `<span class="${values[kind].level}"><ha-icon icon="${values[kind].icon}"></ha-icon>${text(values[kind])}</span>`);
+      const asking = this._ask === key;
+      return `<div class="row ${asking ? "asking" : ""}"><button class="main" data-key="${esc(key)}" data-info="${lead.id}">
+        <ha-icon icon="${view === "signal" && radio && active ? `mdi:${radio}` : lead.icon}"></ha-icon><span class="text"><b>${esc(name)}</b><small>${esc(info || lead.id)}</small>${also.length ? `<span class="also">${also.join("")}</span>` : ""}</span></button>
+        <div class="vals">${cells.join("")}</div>
+        ${this._admin ? `<button class="round hide" data-key="hide-${esc(key)}" data-hide="${esc(key)}" title="Ausblenden" aria-label="${esc(name)} ausblenden"><ha-icon icon="mdi:eye-off-outline"></ha-icon></button>` : ""}
+        ${asking ? `<div class="ask"><span>Was soll ausgeblendet werden?</span>${kinds.map((kind) => `<button class="btn" data-drop="${kind}">Nur ${KINDS[kind].name}</button>`).join("")}<button class="btn" data-drop="all">Ganzes Gerät</button><button class="btn quiet" data-drop="">Abbrechen</button></div>` : ""}</div>`;
+    }
+
     _renderFilter() {
-      const all = this._views.flatMap((view) => this._items[view]);
-      const hidden = all.filter((item) => item.hidden || item.pattern).length;
-      this._chips([["", all.length, "Gefunden"], ["hidden", hidden, "Ausgeblendet"]]);
-      const html = this._views.map((view) => {
-        const list = this._items[view].filter((item) => (!this._chip || item.hidden || item.pattern) && this._matches(item));
+      this._loadNames();
+      const all = Object.values(this._sensors).flat();
+      this._chips([["", all.length, "Sensoren gefunden"], ["hidden", all.filter((sensor) => sensor.off).length, "Ausgeblendet"]]);
+      const html = this._kinds.map((kind) => {
+        const list = this._sensors[kind].filter((sensor) => (!this._chip || sensor.off) && this._matches(sensor.name, sensor.info, sensor.id, this._sourceName(sensor.source)));
         if (!list.length) return "";
-        const off = this._items[view].filter((item) => item.hidden || item.pattern).length;
+        const off = this._sensors[kind].filter((sensor) => sensor.off).length;
         return this._group(
-          { key: `filter:${view}`, icon: VIEWS[view].icon, level: "", label: VIEWS[view].name, note: `${off} ausgeblendet`, count: list.length },
-          () => list.map((item) => {
-            const off = item.hidden || item.pattern;
-            const locked = item.pattern && !item.hidden;
-            const action = item.hidden ? "einblenden" : "ausblenden";
-            return `<div class="row ${off ? "off" : ""}"><button class="main" data-key="${item.id}" data-info="${item.id}"><span class="text"><b>${esc(item.name)}</b>
-              <small>${item.pattern ? `Ausgeblendet durch Muster ${esc(item.pattern)}` : esc(item.id)}</small></span></button>
-              ${locked ? `<span class="round" title="Über das Muster ausgeblendet"><ha-icon icon="mdi:eye-off"></ha-icon></span>`
-                : `<button class="round hide" data-key="hide-${item.id}" data-hide="${view}" data-id="${item.id}" ${item.hidden ? "data-show" : ""} title="${action}" aria-label="${esc(item.name)} ${action}"><ha-icon icon="${item.hidden ? "mdi:eye-off" : "mdi:eye-outline"}"></ha-icon></button>`}</div>`;
-          }).join("")
+          { key: `filter:${kind}`, icon: KINDS[kind].icon, level: "", label: KINDS[kind].name, note: `${off} ausgeblendet`, count: list.length },
+          () => this._sources(kind) + list.map((sensor) => this._filterRow(sensor)).join("")
         );
       }).join("");
       this._put("body", `${html ? `<div class="groups">${html}</div>` : `<p class="empty">${this._query || !this._chip ? "Nichts gefunden." : "Nichts ausgeblendet."}</p>`}
         <button class="more" data-key="more" data-settings><ha-icon icon="mdi:cog"></ha-icon>Muster, Gruppen und Grenzwerte einstellen</button>`);
+    }
+    _sources(kind) {
+      const counts = new Map();
+      for (const { source } of this._sensors[kind]) if (source) counts.set(source, (counts.get(source) || 0) + 1);
+      if (!counts.size) return "";
+      const gone = this._settings[kind].exclude_sources;
+      return `<div class="sources"><p>Ganze Integration aus- oder einblenden</p><div class="chips">${[...counts].sort((a, b) => b[1] - a[1]).map(([source, count]) => {
+        const off = gone.includes(source);
+        const name = esc(this._sourceName(source));
+        return `<button class="chip ${off ? "gone" : ""}" aria-pressed="${off}" title="${name} ${off ? "einblenden" : "ausblenden"}" data-key="source-${kind}-${esc(source)}" data-source="${esc(source)}" data-kind="${kind}" ${off ? "data-show" : ""}>
+          <ha-icon icon="${off ? "mdi:eye-off" : "mdi:eye-outline"}"></ha-icon><span>${name}</span><b>${count}</b></button>`;
+      }).join("")}</div></div>`;
+    }
+    _filterRow({ id, kind, name, off, mode, pattern, source }) {
+      const action = off ? "einblenden" : "ausblenden";
+      const why = mode === "hide" ? "Einzeln ausgeblendet" : pattern ? `Ausgeblendet durch Muster ${pattern}` : `Ausgeblendet mit ${this._sourceName(source)}`;
+      return `<div class="row ${off ? "off" : ""}"><button class="main" data-key="${id}-${kind}" data-info="${id}"><span class="text"><b>${esc(name)}</b><small>${esc(off ? why : id)}</small></span></button>
+        <button class="round hide" data-key="eye-${id}-${kind}" data-eye="${id}" data-kind="${kind}" title="${action}" aria-label="${esc(name)} ${action}"><ha-icon icon="${off ? "mdi:eye-off" : "mdi:eye-outline"}"></ha-icon></button></div>`;
     }
 
     /* ---- Bedienung ---- */
     _click(ev) {
       const target = ev.target.closest("button");
       if (!target) return;
-      const { tab, chip, group, all, info, hide, id, settings, undo } = target.dataset;
+      const { tab, chip, group, all, info, hide, drop, eye, source, kind, settings, undo } = target.dataset;
+      this._pressed = false;
+      if (info) return this._fire("hass-more-info", { entityId: info });
+      if (settings !== undefined) {
+        history.pushState(null, "", `/config/integrations/integration/${DOMAIN}`);
+        return this._fire("location-changed", { replace: false });
+      }
+      if (undo !== undefined) return this._save({ type: `${DOMAIN}/modes`, changes: this._undo });
+      if (eye) {
+        const sensor = this._sensors[kind].find((item) => item.id === eye);
+        return this._setModes([sensor], !sensor.off, sensor.name);
+      }
+      if (source) return this._save({ type: `${DOMAIN}/source`, category: kind, source, hidden: target.dataset.show === undefined });
+      const asked = this._ask;
+      this._ask = null;
       if (tab) {
         this._view = tab;
         this._chip = this._query = this._el.input.value = "";
@@ -444,25 +613,31 @@
         this._found.clear();
       } else if (group) this._toggle(group, !this._isOpen(group));
       else if (all) this._el.body.querySelectorAll("[data-group]").forEach((el) => this._toggle(el.dataset.group, all === "1"));
-      else if (info) return this._fire("hass-more-info", { entityId: info });
-      else if (hide) return this._hide(hide, id, target.dataset.show === undefined);
-      else if (undo) return this._hide(undo, id, false);
-      else if (settings !== undefined) {
-        history.pushState(null, "", `/config/integrations/integration/${DOMAIN}`);
-        return this._fire("location-changed", { replace: false });
+      else if (hide || drop) {
+        const device = this._devices.find((item) => item.key === (hide || asked));
+        const kinds = Object.keys(device?.sensors || {});
+        // Hat das Gerät mehrere Werte, erst fragen
+        if (hide && kinds.length > 1) this._ask = asked === hide ? null : hide;
+        else if (device) {
+          const only = drop && drop !== "all" ? drop : null;
+          this._setModes(only ? device.sensors[only] : Object.values(device.sensors).flat(), true, only ? `${device.name}: ${KINDS[only].name}` : device.name);
+        }
       }
-      this._pressed = false;
       this._render();
     }
     _fire(type, detail) { this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail })); }
-    async _hide(category, id, hidden) {
-      this._pressed = false;
-      const name = this._items[category].find((item) => item.id === id)?.name || id;
+    /* Passt schon eine Regel, genügt es, die Ausnahme zu setzen oder zu löschen */
+    _setModes(sensors, hidden, name) {
+      this._undo = sensors.map(({ kind, id, mode }) => ({ category: kind, entity_id: id, mode }));
+      const changes = sensors.map(({ kind, id, rule }) => ({ category: kind, entity_id: id, mode: hidden ? (rule ? "rule" : "hide") : rule ? "show" : "rule" }));
+      return this._save({ type: `${DOMAIN}/modes`, changes }, hidden ? `<span>${esc(name)} ausgeblendet</span><button data-undo>Rückgängig</button>` : "");
+    }
+    async _save(message, toast = "") {
       try {
-        await this._hass.callWS({ type: `${DOMAIN}/hide`, category, entity_id: id, hidden });
-        this._toast(hidden ? `<span>${esc(name)} ausgeblendet</span><button data-undo="${category}" data-id="${esc(id)}">Rückgängig</button>` : "");
+        await this._hass.callWS(message);
+        this._toast(toast);
       } catch {
-        this._toast(`<span>${esc(name)} konnte nicht geändert werden.</span>`);
+        this._toast("<span>Das konnte nicht gespeichert werden. Lade die Seite neu und versuche es noch einmal.</span>");
       }
     }
     _toast(html) {
@@ -510,7 +685,7 @@
   window.customCards.push({
     type: CARD,
     name: "Wifi Geräte Manager",
-    description: "Signalstärke und Temperatur aller Teilnehmer in aufklappbaren Gruppen",
+    description: "Wifi, Batterie und Temperatur aller Geräte in aufklappbaren Gruppen",
     preview: true,
   });
 })();

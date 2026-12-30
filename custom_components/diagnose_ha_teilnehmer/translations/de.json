@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Wifi Geräte Manager",
-        "description": "Zeigt Signalstärke und Temperatur deiner Geräte in aufklappbaren Gruppen mit Zähler. Welche Sensoren gezeigt oder ausgeblendet werden, stellst du danach über das Zahnrad ein oder direkt in der Karte."
+        "description": "Zeigt Wifi-Signal, Batteriestand und Temperatur deiner Geräte in einer Liste mit aufklappbaren Gruppen und Zählern. Was gezeigt oder ausgeblendet wird, stellst du danach in der Karte oder über das Zahnrad ein."
       }
     },
     "abort": {
@@ -15,14 +15,15 @@
       "init": {
         "title": "Einstellungen",
         "menu_options": {
-          "signal": "Signalstärke: Filter und Gruppen",
+          "signal": "Wifi: Filter und Gruppen",
+          "battery": "Batterie: Filter und Gruppen",
           "temperature": "Temperatur: Filter und Gruppen",
           "display": "Seitenleiste"
         }
       },
       "signal": {
-        "title": "Signalstärke",
-        "description": "Gezeigt werden alle Sensoren, die zu einem Such-Muster passen. Der Ausschluss geht immer vor. In Mustern steht \\* für beliebige Zeichen.",
+        "title": "Wifi",
+        "description": "Gezeigt werden alle Sensoren, die zu einem Such-Muster passen. Der Ausschluss geht immer vor. In Mustern steht \\* für beliebige Zeichen. Ganze Integrationen blendest du in der Karte im Reiter „Ausblenden“ aus.",
         "data": {
           "exclude": "Entitäten ausblenden",
           "exclude_patterns": "Ausschluss-Muster",
@@ -39,9 +40,28 @@
           "bad": "Ab diesem Wert rot. Gleicher Wert wie „Mittel ab“: ohne Gelb."
         }
       },
+      "battery": {
+        "title": "Batterie",
+        "description": "Gezeigt werden alle Sensoren, die zu einem Such-Muster passen. Der Ausschluss geht immer vor. In Mustern steht \\* für beliebige Zeichen. Ganze Integrationen blendest du in der Karte im Reiter „Ausblenden“ aus.",
+        "data": {
+          "exclude": "Entitäten ausblenden",
+          "exclude_patterns": "Ausschluss-Muster",
+          "include": "Such-Muster",
+          "step": "Größe der Gruppen",
+          "warn": "Niedrig bis",
+          "bad": "Fast leer bis"
+        },
+        "data_description": {
+          "exclude_patterns": "Beispiel: garage blendet alles aus, was dieses Wort in der Entitäts-ID hat.",
+          "include": "Danach werden Sensoren gesucht, die einen Batteriestand melden. Möglich sind auch ganze Entitäts-IDs.",
+          "step": "Bei 10 entstehen Gruppen wie 21 bis 30 %.",
+          "warn": "Bis zu diesem Wert gelb.",
+          "bad": "Bis zu diesem Wert rot. Gleicher Wert wie „Niedrig bis“: ohne Gelb."
+        }
+      },
       "temperature": {
         "title": "Temperatur",
-        "description": "Gezeigt werden alle Sensoren, die zu einem Such-Muster passen. Der Ausschluss geht immer vor. In Mustern steht \\* für beliebige Zeichen.",
+        "description": "Gezeigt werden alle Sensoren, die zu einem Such-Muster passen. Der Ausschluss geht immer vor. In Mustern steht \\* für beliebige Zeichen. Ganze Integrationen blendest du in der Karte im Reiter „Ausblenden“ aus.",
         "data": {
           "exclude": "Entitäten ausblenden",
           "exclude_patterns": "Ausschluss-Muster",

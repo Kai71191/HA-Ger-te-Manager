@@ -57,7 +57,9 @@ async def test_optionen_aendern_nur_ihren_bereich(hass, entry):
     result = await hass.config_entries.options.async_configure(form["flow_id"], FORM)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     values = settings(entry)
-    assert values["signal"] == {**FORM, "exclude_patterns": ["*garage*"]}
+    expected = {**DEFAULTS["signal"], **FORM, "exclude_patterns": ["*garage*"]}
+    assert values["signal"] == expected
+    assert values["battery"] == DEFAULTS["battery"]
     assert values["temperature"] == DEFAULTS["temperature"]
 
 
@@ -66,6 +68,7 @@ async def test_optionen_aendern_nur_ihren_bereich(hass, entry):
     [
         ("signal", {"bad": -60}, {"bad": "order"}),
         ("signal", {"include": [" "]}, {"include": "empty"}),
+        ("battery", {"warn": 10, "bad": 30}, {"bad": "order"}),
         ("temperature", {"cold": 25, "warn": 50, "bad": 40}, {"bad": "order"}),
         ("temperature", {"cold": 45, "warn": 40, "bad": 50}, {"cold": "cold"}),
     ],
@@ -124,44 +127,96 @@ def test_muster_bereinigen():
     ]
 
 
-async def test_karte_bekommt_aenderungen(hass, entry, hass_ws_client):
+async def _events(client, message):
+    """Befehl senden, auf Bestätigung und neue Einstellungen warten."""
+    await client.send_json_auto_id(message)
+    messages = [await client.receive_json() for _ in range(2)]
+    assert next(m for m in messages if m["type"] == "result")["success"]
+    return next(m for m in messages if m["type"] == "event")["event"]
+
+
+def _modes(*changes):
+    keys = ("category", "entity_id", "mode")
+    return {
+        "type": f"{DOMAIN}/modes",
+        "changes": [dict(zip(keys, change, strict=True)) for change in changes],
+    }
+
+
+async def test_karte_blendet_aus_und_ein(hass, entry, hass_ws_client):
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
-    assert (await client.receive_json())["success"]
-    assert (await client.receive_json())["event"] == DEFAULTS
+    assert await _events(client, {"type": f"{DOMAIN}/subscribe"}) == DEFAULTS
 
-    for hidden, expected in ((True, ["sensor.a_rssi"]), (False, [])):
-        await client.send_json_auto_id(
-            {
-                "type": f"{DOMAIN}/hide",
-                "category": "signal",
-                "entity_id": "sensor.a_rssi",
-                "hidden": hidden,
+    # Ein ganzes Gerät: mehrere Werte auf einmal
+    event = await _events(
+        client,
+        _modes(("signal", "sensor.a", "hide"), ("battery", "sensor.b", "hide")),
+    )
+    assert event["signal"]["exclude"] == ["sensor.a"]
+    assert event["battery"]["exclude"] == ["sensor.b"]
+    assert event["temperature"] == DEFAULTS["temperature"]
+
+    # Ausnahme von einer Regel und wieder zurück
+    event = await _events(client, _modes(("signal", "sensor.a", "show")))
+    assert (event["signal"]["exclude"], event["signal"]["keep"]) == ([], ["sensor.a"])
+    event = await _events(client, _modes(("signal", "sensor.a", "rule")))
+    assert event["signal"] == DEFAULTS["signal"]
+    # Gespeichert wird nur Geändertes, damit neue Vorgaben ankommen
+    assert set(entry.options["signal"]) == {"exclude", "keep"}
+
+
+async def test_ganze_integration(hass, entry, hass_ws_client):
+    client = await hass_ws_client(hass)
+    await _events(client, {"type": f"{DOMAIN}/subscribe"})
+    message = {"type": f"{DOMAIN}/source", "category": "battery", "source": "matter"}
+    for hidden, expected in ((True, ["matter"]), (True, None), (False, [])):
+        if expected is None:
+            # Zweimal ausblenden ändert nichts und trägt nichts doppelt ein
+            await client.send_json_auto_id({**message, "hidden": True})
+            assert (await client.receive_json())["success"]
+            continue
+        event = await _events(client, {**message, "hidden": hidden})
+        assert event["battery"]["exclude_sources"] == expected
+        assert event["signal"] == DEFAULTS["signal"]
+
+
+async def test_formular_behaelt_was_die_karte_einstellt(hass, entry):
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            "signal": {
+                "exclude_sources": ["matter"],
+                "keep": ["sensor.a_rssi", "sensor.b_rssi"],
             }
-        )
-        messages = [await client.receive_json() for _ in range(2)]
-        event = next(m for m in messages if m["type"] == "event")["event"]
-        assert event["signal"]["exclude"] == expected
-        assert event["temperature"] == DEFAULTS["temperature"]
-    # Zweimal ausblenden darf nichts doppelt eintragen
-    assert DEFAULTS["signal"]["exclude"] == []
+        },
+    )
+    form = await _open(hass, entry, "signal")
+    await hass.config_entries.options.async_configure(form["flow_id"], FORM)
+    values = settings(entry)["signal"]
+    assert values["exclude_sources"] == ["matter"]
+    assert values["keep"] == ["sensor.b_rssi"]
 
 
+@pytest.mark.parametrize(
+    "message",
+    [
+        _modes(("signal", "sensor.a_rssi", "hide")),
+        {
+            "type": f"{DOMAIN}/source",
+            "category": "signal",
+            "source": "matter",
+            "hidden": True,
+        },
+    ],
+)
 async def test_nur_administratoren_blenden_aus(
-    hass, entry, hass_ws_client, hass_admin_user
+    hass, entry, hass_ws_client, hass_admin_user, message
 ):
     hass_admin_user.groups = []
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id(
-        {
-            "type": f"{DOMAIN}/hide",
-            "category": "signal",
-            "entity_id": "sensor.a_rssi",
-            "hidden": True,
-        }
-    )
+    await client.send_json_auto_id(message)
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
-    assert "signal" not in entry.options
+    assert not entry.options
 
 
 async def test_ohne_integration(hass, entry, hass_ws_client):
