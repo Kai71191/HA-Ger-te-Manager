@@ -17,6 +17,7 @@ CONF_INCLUDE = "include"
 CONF_EXCLUDE = "exclude"
 CONF_EXCLUDE_PATTERNS = "exclude_patterns"
 CONF_STEP = "step"
+CONF_COLD = "cold"
 CONF_WARN = "warn"
 CONF_BAD = "bad"
 CONF_PANEL = "panel"
@@ -39,7 +40,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         CONF_EXCLUDE: ["sensor.shellyhtg3_temperature"],
         CONF_EXCLUDE_PATTERNS: [],
         CONF_STEP: 5,
+        CONF_COLD: 25,
         CONF_WARN: 40,
-        CONF_BAD: 40,
+        CONF_BAD: 50,
     },
 }

@@ -26,8 +26,8 @@
     },
     temperature: {
       name: "Temperatur", title: "Temperaturen", icon: "mdi:thermometer",
-      levels: { good: "Normal", warn: "Warm", bad: "Heiß", none: "Nicht erreichbar", other: "Ohne Temperaturwert" },
-      icons: { good: "mdi:thermometer", warn: "mdi:thermometer-high", bad: "mdi:thermometer-alert", none: "mdi:thermometer-off", other: "mdi:help-circle-outline" },
+      levels: { good: "Normal", cold: "Kalt", warn: "Warm", bad: "Heiß", none: "Nicht erreichbar", other: "Ohne Temperaturwert" },
+      icons: { good: "mdi:thermometer", cold: "mdi:snowflake-thermometer", warn: "mdi:thermometer-high", bad: "mdi:thermometer-alert", none: "mdi:thermometer-off", other: "mdi:help-circle-outline" },
       suffix: /[\s_-]+(temperatur|temperature)$/i,
       worse: 1,
       fits: (value, unit) => /^°/.test(unit || ""),
@@ -58,14 +58,14 @@
   const STYLE = `
     :host { display:block; --blue:var(--primary-color,#03a9f4); --muted:var(--secondary-text-color,#727272);
       --text:var(--primary-text-color,#212121); --line:var(--divider-color,#e0e0e0); --soft:var(--secondary-background-color,rgba(0,0,0,.04));
-      --good:var(--success-color,#43a047); --warn:var(--warning-color,#ff9800); --bad:var(--error-color,#db4437); color:var(--text); }
+      --good:var(--success-color,#43a047); --warn:var(--warning-color,#ff9800); --bad:var(--error-color,#db4437); --cold:var(--info-color,#039be5); color:var(--text); }
     * { box-sizing:border-box; }
     ha-card { overflow:hidden; }
     .content { padding:8px 16px 16px; container-type:inline-size; }
     .titled .content { padding-top:0; margin-top:-12px; }
     button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     button:focus-visible, input:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
-    .good { --c:var(--good); } .warn { --c:var(--warn); } .bad { --c:var(--bad); } .none, .other { --c:var(--muted); }
+    .good { --c:var(--good); } .warn { --c:var(--warn); } .bad { --c:var(--bad); } .cold { --c:var(--cold); } .none, .other { --c:var(--muted); }
 
     .tabs { display:flex; gap:4px; margin-bottom:10px; border-bottom:1px solid var(--line); }
     .tab { flex:1 1 auto; min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 6px;
@@ -289,7 +289,7 @@
     /* Aktuelle Werte der sichtbaren Sensoren mit Stufe und Gruppe */
     _measure(view) {
       const kind = VIEWS[view];
-      const { step, warn, bad } = this._settings[view];
+      const { step, cold, warn, bad } = this._settings[view];
       return this._items[view].filter((item) => !item.hidden && !item.pattern).map((item) => {
         const state = this._hass.states[item.id];
         const unit = state?.attributes.unit_of_measurement;
@@ -300,7 +300,7 @@
         const value = kind.round(raw);
         const worse = (limit) => (value - limit) * kind.worse >= 0;
         const band = kind.band(value, step);
-        return { ...item, value, text, level: worse(bad) ? "bad" : worse(warn) ? "warn" : "good", group: band, label: kind.label(band, step, unit) };
+        return { ...item, value, text, level: worse(bad) ? "bad" : worse(warn) ? "warn" : value < cold ? "cold" : "good", group: band, label: kind.label(band, step, unit) };
       });
     }
     get _admin() { return this._hass?.user?.is_admin && this._config.filter !== false; }
@@ -373,6 +373,7 @@
         ["", items.length, "Teilnehmer"], ["bad", count("bad"), levels.bad, "bad"],
         ...(warn === bad ? [] : [["warn", count("warn"), levels.warn, "warn"]]),
         ["good", count("good"), levels.good, "good"],
+        ...(levels.cold ? [["cold", count("cold"), levels.cold, "cold"]] : []),
         ["none", count("none"), levels.none, "bad"],
       ]);
       const groups = new Map();
@@ -384,9 +385,9 @@
       // Schlechteste Werte zuerst, ohne Wert ganz unten
       const rank = (group) => (group === "none" ? -1e6 : group === "other" ? -2e6 : group);
       const html = [...groups].sort(([a], [b]) => rank(b) - rank(a)).map(([group, list]) => {
-        const level = ["bad", "warn", "good"].find((name) => list.some((item) => item.level === name)) || list[0].level;
+        const found = ["bad", "warn", "cold", "good"].filter((name) => list.some((item) => item.level === name));
+        const level = found[0] || list[0].level;
         const banded = typeof group === "number";
-        const found = ["bad", "warn", "good"].filter((name) => list.some((item) => item.level === name));
         return this._group(
           { key: `${view}:${group}`, icon: icons[level], level, count: list.length,
             label: banded ? list[0].label : levels[group], note: banded ? found.map((name) => levels[name]).join(", ") : "" },

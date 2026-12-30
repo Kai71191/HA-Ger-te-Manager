@@ -26,6 +26,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_BAD,
+    CONF_COLD,
     CONF_EXCLUDE,
     CONF_EXCLUDE_PATTERNS,
     CONF_INCLUDE,
@@ -52,7 +53,9 @@ def _number(low: int, high: int, unit: str) -> NumberSelector:
     )
 
 
-def _schema(step: NumberSelector, limit: NumberSelector) -> vol.Schema:
+def _schema(
+    step: NumberSelector, limit: NumberSelector, limits: tuple[str, ...]
+) -> vol.Schema:
     patterns = TextSelector(TextSelectorConfig(multiple=True))
     return vol.Schema(
         {
@@ -62,15 +65,18 @@ def _schema(step: NumberSelector, limit: NumberSelector) -> vol.Schema:
             vol.Optional(CONF_EXCLUDE_PATTERNS): patterns,
             vol.Optional(CONF_INCLUDE): patterns,
             vol.Required(CONF_STEP): step,
-            vol.Required(CONF_WARN): limit,
-            vol.Required(CONF_BAD): limit,
+            **{vol.Required(key): limit for key in limits},
         }
     )
 
 
 _SCHEMAS = {
-    SIGNAL: _schema(_number(2, 50, "dBm"), _number(-120, 0, "dBm")),
-    TEMPERATURE: _schema(_number(1, 50, "°"), _number(-50, 300, "°")),
+    SIGNAL: _schema(
+        _number(2, 50, "dBm"), _number(-120, 0, "dBm"), (CONF_WARN, CONF_BAD)
+    ),
+    TEMPERATURE: _schema(
+        _number(1, 50, "°"), _number(-50, 300, "°"), (CONF_COLD, CONF_WARN, CONF_BAD)
+    ),
 }
 
 
@@ -78,6 +84,7 @@ class DiagnoseConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ersteinrichtung."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     @staticmethod
     @callback
@@ -130,7 +137,8 @@ class DiagnoseOptionsFlow(OptionsFlow):
                 CONF_INCLUDE: clean_patterns(user_input.get(CONF_INCLUDE, [])),
                 **{
                     key: int(user_input[key])
-                    for key in (CONF_STEP, CONF_WARN, CONF_BAD)
+                    for key in (CONF_STEP, CONF_COLD, CONF_WARN, CONF_BAD)
+                    if key in user_input
                 },
             }
             # Bei der Signalstärke ist weniger schlechter, bei der Temperatur mehr
@@ -141,6 +149,8 @@ class DiagnoseOptionsFlow(OptionsFlow):
                 errors[CONF_INCLUDE] = "empty"
             if low > high:
                 errors[CONF_BAD] = "order"
+            if data.get(CONF_COLD, data[CONF_WARN]) > data[CONF_WARN]:
+                errors[CONF_COLD] = "cold"
             if not errors:
                 return self.async_create_entry(
                     data={**self.config_entry.options, category: data}

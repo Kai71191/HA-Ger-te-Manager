@@ -53,11 +53,12 @@ Ein Tippen auf ein Gerät öffnet dessen Verlauf.
 | Ausschluss-Muster | `*garage*`, `*norddach*` | leer | Blendet alles aus, was passt. `garage` wird zu `*garage*` |
 | Such-Muster | `*rssi*`, `*strength*`, `*signalstarke*`, `*signalstaerke*` | `*shelly*temp*`, `sensor.kochen_pro_3em_temperature`, `sensor.ogemray25a_*_temperatur` | Welche Sensoren gezeigt werden |
 | Größe der Gruppen | 10 dBm | 5 ° | Schrittweite |
-| Mittel ab / Warm ab | -70 dBm | 40 ° | Ab hier orange |
-| Schwach ab / Heiß ab | -80 dBm | 40 ° | Ab hier rot |
+| Kalt unter | entfällt | 25 ° | Darunter blau |
+| Mittel ab / Warm ab | -70 dBm | 40 ° | Ab hier gelb |
+| Schwach ab / Heiß ab | -80 dBm | 50 ° | Ab hier rot |
 
 - Der Ausschluss geht immer vor.
-- Sind beide Grenzen gleich, gibt es nur Grün und Rot.
+- Dazwischen ist alles grün. Sind die gelbe und die rote Grenze gleich, entfällt Gelb.
 - Ein Wert genau auf der Grenze gehört bei der Temperatur zur höheren Gruppe: 45,0 °C steht in 45 bis 50 °C.
 - „Nicht erreichbar“ sammelt Sensoren ohne Wert, „Ohne dBm-Wert“ solche mit anderer Einheit, zum Beispiel Prozent.
 - Die Einstellungen gelten für alle Karten und die Seitenleiste. Diese lässt sich über das Zahnrad abschalten.

@@ -34,8 +34,11 @@ def with_hidden(
     entry: ConfigEntry, category: str, entity_id: str, hidden: bool
 ) -> dict[str, Any]:
     """Optionen mit einer aus- oder wieder eingeblendeten Entität."""
-    values = settings(entry)[category]
-    exclude = [item for item in values[CONF_EXCLUDE] if item != entity_id]
+    exclude = [
+        item for item in settings(entry)[category][CONF_EXCLUDE] if item != entity_id
+    ]
     if hidden:
         exclude.append(entity_id)
-    return {**entry.options, category: {**values, CONF_EXCLUDE: exclude}}
+    # Nur den Ausschluss speichern, damit neue Vorgaben weiter ankommen
+    values = {**entry.options.get(category, {}), CONF_EXCLUDE: exclude}
+    return {**entry.options, category: values}

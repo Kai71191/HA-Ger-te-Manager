@@ -35,8 +35,8 @@
           "exclude_patterns": "Example: garage hides everything with this word in its entity ID.",
           "include": "Used to find the sensors. Full entity IDs work too.",
           "step": "10 creates groups such as -80 to -89 dBm.",
-          "warn": "Orange from this value.",
-          "bad": "Red from this value. Same value as \"Medium from\": green and red only."
+          "warn": "Yellow from this value.",
+          "bad": "Red from this value. Same value as \"Medium from\": no yellow."
         }
       },
       "temperature": {
@@ -47,6 +47,7 @@
           "exclude_patterns": "Exclude pattern",
           "include": "Search pattern",
           "step": "Group size",
+          "cold": "Cold below",
           "warn": "Warm from",
           "bad": "Hot from"
         },
@@ -54,8 +55,9 @@
           "exclude_patterns": "Example: garage hides everything with this word in its entity ID.",
           "include": "Used to find the sensors. Full entity IDs work too.",
           "step": "5 creates groups such as 40 to 45 °C.",
-          "warn": "Orange from this value.",
-          "bad": "Red from this value. Same value as \"Warm from\": green and red only."
+          "cold": "Blue below this value.",
+          "warn": "Yellow from this value.",
+          "bad": "Red from this value. Same value as \"Warm from\": no yellow."
         }
       },
       "display": {
@@ -67,7 +69,8 @@
     },
     "error": {
       "empty": "Enter at least one pattern or entity.",
-      "order": "The red limit must be worse than or equal to the orange one."
+      "order": "The red limit must be worse than or equal to the yellow one.",
+      "cold": "The blue limit must not be above the yellow one."
     }
   }
 }

@@ -13,7 +13,16 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_PANEL, DOMAIN, NAME, PANEL_URL, SIGNAL_UPDATE
+from .const import (
+    CONF_BAD,
+    CONF_PANEL,
+    CONF_WARN,
+    DOMAIN,
+    NAME,
+    PANEL_URL,
+    SIGNAL_UPDATE,
+    TEMPERATURE,
+)
 from .settings import settings
 from .websocket import ws_hide, ws_subscribe
 
@@ -35,6 +44,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     frontend.add_extra_js_url(hass, await _async_script_url(hass))
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_hide)
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Gespeicherte Vorgaben aus 1.0.0 auf die neuen Grenzen heben."""
+    if entry.version == 1 and entry.minor_version < 2:
+        options = dict(entry.options)
+        stored = options.get(TEMPERATURE, {})
+        if stored.get(CONF_WARN) == stored.get(CONF_BAD) == 40:
+            options[TEMPERATURE] = {**stored, CONF_BAD: 50}
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
     return True
 
 

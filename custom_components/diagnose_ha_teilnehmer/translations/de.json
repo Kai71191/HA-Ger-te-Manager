@@ -35,8 +35,8 @@
           "exclude_patterns": "Beispiel: garage blendet alles aus, was dieses Wort in der Entitäts-ID hat.",
           "include": "Danach werden die Sensoren gesucht. Möglich sind auch ganze Entitäts-IDs.",
           "step": "Bei 10 entstehen Gruppen wie -80 bis -89 dBm.",
-          "warn": "Ab diesem Wert orange.",
-          "bad": "Ab diesem Wert rot. Gleicher Wert wie „Mittel ab“: nur Grün und Rot."
+          "warn": "Ab diesem Wert gelb.",
+          "bad": "Ab diesem Wert rot. Gleicher Wert wie „Mittel ab“: ohne Gelb."
         }
       },
       "temperature": {
@@ -47,6 +47,7 @@
           "exclude_patterns": "Ausschluss-Muster",
           "include": "Such-Muster",
           "step": "Größe der Gruppen",
+          "cold": "Kalt unter",
           "warn": "Warm ab",
           "bad": "Heiß ab"
         },
@@ -54,8 +55,9 @@
           "exclude_patterns": "Beispiel: garage blendet alles aus, was dieses Wort in der Entitäts-ID hat.",
           "include": "Danach werden die Sensoren gesucht. Möglich sind auch ganze Entitäts-IDs.",
           "step": "Bei 5 entstehen Gruppen wie 40 bis 45 °C.",
-          "warn": "Ab diesem Wert orange.",
-          "bad": "Ab diesem Wert rot. Gleicher Wert wie „Warm ab“: nur Grün und Rot."
+          "cold": "Unter diesem Wert blau.",
+          "warn": "Ab diesem Wert gelb.",
+          "bad": "Ab diesem Wert rot. Gleicher Wert wie „Warm ab“: ohne Gelb."
         }
       },
       "display": {
@@ -67,7 +69,8 @@
     },
     "error": {
       "empty": "Mindestens ein Muster oder eine Entität eintragen.",
-      "order": "Die rote Grenze muss schlechter sein als die orange oder gleich."
+      "order": "Die rote Grenze muss schlechter sein als die gelbe oder gleich.",
+      "cold": "Die blaue Grenze darf nicht über der gelben liegen."
     }
   }
 }
