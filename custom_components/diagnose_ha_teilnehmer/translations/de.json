@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Diagnose HA Teilnehmer",
+        "title": "Wifi Geräte Manager",
         "description": "Zeigt Signalstärke und Temperatur deiner Geräte in aufklappbaren Gruppen mit Zähler. Welche Sensoren gezeigt oder ausgeblendet werden, stellst du danach über das Zahnrad ein oder direkt in der Karte."
       }
     },

@@ -17,7 +17,7 @@ def _custom(enable_custom_integrations):
 async def entry(hass):
     """Eingerichtete Integration mit Vorgaben."""
     assert await async_setup_component(hass, "http", {})
-    entry = MockConfigEntry(domain=DOMAIN, title="Diagnose HA Teilnehmer")
+    entry = MockConfigEntry(domain=DOMAIN, title="Wifi Geräte Manager")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

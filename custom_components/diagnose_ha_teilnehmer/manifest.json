@@ -1,6 +1,6 @@
 {
   "domain": "diagnose_ha_teilnehmer",
-  "name": "Diagnose HA Teilnehmer",
+  "name": "Wifi Geräte Manager",
   "codeowners": [
     "@Kai71191"
   ],
@@ -17,5 +17,5 @@
   "issue_tracker": "https://github.com/Kai71191/HA-Ger-te-Manager/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

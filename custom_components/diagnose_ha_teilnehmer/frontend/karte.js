@@ -1,8 +1,10 @@
 /* Karte und Seitenleiste: Signalstärke und Temperatur in Gruppen. */
 (async () => {
   const DOMAIN = "diagnose_ha_teilnehmer";
-  const CARD = "diagnose-ha-teilnehmer-card";
-  const PANEL = "diagnose-ha-teilnehmer-panel";
+  const CARD = "wifi-geraete-manager-card";
+  /* Bis 1.1.0 hieß die Karte so. Vorhandene Dashboards laufen damit weiter. */
+  const OLD_CARD = "diagnose-ha-teilnehmer-card";
+  const PANEL = "wifi-geraete-manager-panel";
   /* Home Assistant tauscht beim Start die Verwaltung eigener Elemente aus. Wer
      sich vorher anmeldet, geht verloren und erscheint als Konfigurationsfehler. */
   await Promise.race([
@@ -138,7 +140,7 @@
     @media (prefers-reduced-motion:reduce) { .head .chev { transition:none; } }
   `;
 
-  class DiagnoseCard extends HTMLElement {
+  class ManagerCard extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card><div class="content">
@@ -198,7 +200,7 @@
       this._config = config;
       this._views = CHOICES[ansicht];
       if (!this._views.includes(this._view)) this._view = this._views[0];
-      const title = config.titel ?? (this._views.length > 1 ? "Diagnose HA Teilnehmer" : VIEWS[this._view].title);
+      const title = config.titel ?? (this._views.length > 1 ? "Wifi Geräte Manager" : VIEWS[this._view].title);
       this._el.card.header = title || undefined;
       this._el.card.classList.toggle("titled", Boolean(title));
       this._collect();
@@ -244,7 +246,7 @@
         else unsub();
       } catch {
         if (token !== this._token) return;
-        this._error = "Die Integration „Diagnose HA Teilnehmer“ antwortet nicht.";
+        this._error = "Die Integration „Wifi Geräte Manager“ antwortet nicht.";
         this._render();
         this._retry = setTimeout(() => this._subscribe(), 5000);
       }
@@ -472,7 +474,7 @@
   }
 
   /* Die Karte als eigene Seite, erreichbar über die Seitenleiste. */
-  class DiagnosePanel extends HTMLElement {
+  class ManagerPanel extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: "open" }).innerHTML = `<style>
@@ -482,7 +484,7 @@
           border-bottom:var(--app-header-border-bottom,none); }
         main { max-width:900px; margin:0 auto; padding:16px; }
         @media (max-width:600px) { main { padding:8px; } }
-      </style><header><ha-menu-button></ha-menu-button><span>Diagnose HA Teilnehmer</span></header><main></main>`;
+      </style><header><ha-menu-button></ha-menu-button><span>Wifi Geräte Manager</span></header><main></main>`;
       this._menu = this.shadowRoot.querySelector("ha-menu-button");
       this._card = document.createElement(CARD);
       this._card.setConfig({ titel: "" });
@@ -501,12 +503,13 @@
     set narrow(narrow) { this._menu.narrow = narrow; }
   }
 
-  customElements.define(CARD, DiagnoseCard);
-  customElements.define(PANEL, DiagnosePanel);
+  customElements.define(CARD, ManagerCard);
+  customElements.define(OLD_CARD, class extends ManagerCard {});
+  customElements.define(PANEL, ManagerPanel);
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: CARD,
-    name: "Diagnose HA Teilnehmer",
+    name: "Wifi Geräte Manager",
     description: "Signalstärke und Temperatur aller Teilnehmer in aufklappbaren Gruppen",
     preview: true,
   });

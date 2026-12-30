@@ -1,4 +1,4 @@
-# Diagnose HA Teilnehmer für Home Assistant
+# Wifi Geräte Manager für Home Assistant
 
 Zeigt die Signalstärke (WLAN, Bluetooth) und die Temperatur deiner Geräte in aufklappbaren Gruppen mit Zähler. Getestet mit Home Assistant 2026.10.4 und 2026.12.4.
 
@@ -18,34 +18,34 @@ Die Integration legt keine Entitäten an und schreibt nichts in die Datenbank. B
 
 1. **Einstellungen > Marketplace** öffnen und oben rechts **Über Link hinzufügen** wählen.
 2. `https://github.com/Kai71191/HA-Ger-te-Manager` einfügen und hinzufügen.
-3. „Diagnose HA Teilnehmer“ installieren und Home Assistant neu starten.
-4. **Einstellungen > Geräte & Dienste > Integration hinzufügen** öffnen und „Diagnose HA Teilnehmer“ auswählen.
+3. „Wifi Geräte Manager“ installieren und Home Assistant neu starten.
+4. **Einstellungen > Geräte & Dienste > Integration hinzufügen** öffnen und „Wifi Geräte Manager“ auswählen.
 
 In Home Assistant 2026.10 heißt der Marketplace noch HACS.
 
 ### Von Hand
 
-Den Ordner `custom_components/diagnose_ha_teilnehmer` nach `/config/custom_components/` kopieren und Home Assistant neu starten, dann weiter mit Schritt 4.
+Den Ordner `custom_components/diagnose_ha_teilnehmer` (früherer Name der Integration) nach `/config/custom_components/` kopieren und Home Assistant neu starten, dann weiter mit Schritt 4.
 
 ## Karte
 
-Im Dashboard **Karte hinzufügen** und „Diagnose HA Teilnehmer“ wählen, oder als YAML:
+Im Dashboard **Karte hinzufügen** und „Wifi Geräte Manager“ wählen, oder als YAML:
 
 ```yaml
-type: custom:diagnose-ha-teilnehmer-card
+type: custom:wifi-geraete-manager-card
 ansicht: signal      # alle, signal oder temperatur
 titel: Signalstärken # optional, "" blendet die Überschrift aus
 offen: false         # true: Gruppen sind anfangs aufgeklappt
 filter: true         # false: kein Ausblenden in der Karte
 ```
 
-Ein Tippen auf ein Gerät öffnet dessen Verlauf.
+Ein Tippen auf ein Gerät öffnet dessen Verlauf. Karten mit dem früheren Namen `custom:diagnose-ha-teilnehmer-card` funktionieren weiter.
 
 ## Geräte ausblenden
 
 **In der Karte:** das durchgestrichene Auge neben einem Gerät antippen. Am Computer erscheint es, wenn die Maus auf der Zeile steht. Im Reiter „Ausblenden“ stehen alle gefundenen Sensoren, dort lassen sie sich auch wieder einblenden. Beides sehen nur Administratoren.
 
-**In den Einstellungen:** **Einstellungen > Geräte & Dienste > Diagnose HA Teilnehmer** öffnen und das Zahnrad antippen.
+**In den Einstellungen:** **Einstellungen > Geräte & Dienste > Wifi Geräte Manager** öffnen und das Zahnrad antippen.
 
 | Einstellung | Signalstärke | Temperatur | Bedeutung |
 | --- | --- | --- | --- |

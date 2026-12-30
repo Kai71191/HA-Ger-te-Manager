@@ -80,17 +80,17 @@ _SCHEMAS = {
 }
 
 
-class DiagnoseConfigFlow(ConfigFlow, domain=DOMAIN):
+class ManagerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ersteinrichtung."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> DiagnoseOptionsFlow:
+    def async_get_options_flow(config_entry: ConfigEntry) -> ManagerOptionsFlow:
         """Einstellungen später ändern."""
-        return DiagnoseOptionsFlow()
+        return ManagerOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -101,7 +101,7 @@ class DiagnoseConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(title=NAME, data={})
 
 
-class DiagnoseOptionsFlow(OptionsFlow):
+class ManagerOptionsFlow(OptionsFlow):
     """Filter und Darstellung ändern."""
 
     async def async_step_init(

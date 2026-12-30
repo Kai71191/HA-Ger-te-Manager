@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+# Der technische Name bleibt, sonst müsste man die Integration neu einrichten
 DOMAIN = "diagnose_ha_teilnehmer"
-NAME = "Diagnose HA Teilnehmer"
-PANEL_URL = "diagnose-ha-teilnehmer"
+OLD_NAME = "Diagnose HA Teilnehmer"
+NAME = "Wifi Geräte Manager"
+PANEL_URL = "wifi-geraete-manager"
 SIGNAL_UPDATE = f"{DOMAIN}_update"
 
 SIGNAL = "signal"

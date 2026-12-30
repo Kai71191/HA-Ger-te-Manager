@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Diagnose HA Teilnehmer",
+        "title": "Wifi Geräte Manager",
         "description": "Shows signal strength and temperature of your devices in collapsible groups with counters. Choose which sensors are shown or hidden afterwards with the gear icon or directly in the card."
       }
     },

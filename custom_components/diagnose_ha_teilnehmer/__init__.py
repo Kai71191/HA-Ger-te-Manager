@@ -19,6 +19,7 @@ from .const import (
     CONF_WARN,
     DOMAIN,
     NAME,
+    OLD_NAME,
     PANEL_URL,
     SIGNAL_UPDATE,
     TEMPERATURE,
@@ -48,13 +49,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Gespeicherte Vorgaben aus 1.0.0 auf die neuen Grenzen heben."""
+    """Grenzen aus 1.0.0 und den früheren Namen übernehmen."""
     if entry.version == 1 and entry.minor_version < 2:
         options = dict(entry.options)
         stored = options.get(TEMPERATURE, {})
         if stored.get(CONF_WARN) == stored.get(CONF_BAD) == 40:
             options[TEMPERATURE] = {**stored, CONF_BAD: 50}
         hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+    if entry.version == 1 and entry.minor_version < 3:
+        title = NAME if entry.title == OLD_NAME else entry.title
+        hass.config_entries.async_update_entry(entry, title=title, minor_version=3)
     return True
 
 
@@ -73,7 +77,7 @@ async def _async_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await panel_custom.async_register_panel(
             hass,
             frontend_url_path=PANEL_URL,
-            webcomponent_name="diagnose-ha-teilnehmer-panel",
+            webcomponent_name="wifi-geraete-manager-panel",
             sidebar_title=NAME,
             sidebar_icon="mdi:access-point-network",
             module_url=await _async_script_url(hass),

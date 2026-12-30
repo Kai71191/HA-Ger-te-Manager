@@ -97,6 +97,7 @@ async def test_update_von_1_0_0(hass, stored, bad):
     old = MockConfigEntry(
         domain=DOMAIN,
         minor_version=1,
+        title="Diagnose HA Teilnehmer",
         options={"temperature": {"exclude": ["sensor.x"], **stored}},
     )
     old.add_to_hass(hass)
@@ -104,6 +105,15 @@ async def test_update_von_1_0_0(hass, stored, bad):
     values = settings(old)["temperature"]
     assert (values["cold"], values["warn"], values["bad"]) == (25, 40, bad)
     assert values["exclude"] == ["sensor.x"]
+    assert old.title == "Wifi Geräte Manager"
+
+
+async def test_eigener_titel_bleibt(hass):
+    assert await async_setup_component(hass, "http", {})
+    old = MockConfigEntry(domain=DOMAIN, minor_version=2, title="Funk")
+    old.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(old.entry_id)
+    assert old.title == "Funk"
 
 
 def test_muster_bereinigen():
