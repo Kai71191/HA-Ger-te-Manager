@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Diagnose HA Teilnehmer",
+        "description": "Zeigt Signalstärke und Temperatur deiner Geräte in aufklappbaren Gruppen mit Zähler. Welche Sensoren gezeigt oder ausgeblendet werden, stellst du danach über das Zahnrad ein oder direkt in der Karte."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Die Integration ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "menu_options": {
+          "signal": "Signalstärke: Filter und Gruppen",
+          "temperature": "Temperatur: Filter und Gruppen",
+          "display": "Seitenleiste"
+        }
+      },
+      "signal": {
+        "title": "Signalstärke",
+        "description": "Gezeigt werden alle Sensoren, die zu einem Such-Muster passen. Der Ausschluss geht immer vor. In Mustern steht \\* für beliebige Zeichen.",
+        "data": {
+          "exclude": "Entitäten ausblenden",
+          "exclude_patterns": "Ausschluss-Muster",
+          "include": "Such-Muster",
+          "step": "Größe der Gruppen",
+          "warn": "Mittel ab",
+          "bad": "Schwach ab"
+        },
+        "data_description": {
+          "exclude_patterns": "Beispiel: garage blendet alles aus, was dieses Wort in der Entitäts-ID hat.",
+          "include": "Danach werden die Sensoren gesucht. Möglich sind auch ganze Entitäts-IDs.",
+          "step": "Bei 10 entstehen Gruppen wie -80 bis -89 dBm.",
+          "warn": "Ab diesem Wert orange.",
+          "bad": "Ab diesem Wert rot. Gleicher Wert wie „Mittel ab“: nur Grün und Rot."
+        }
+      },
+      "temperature": {
+        "title": "Temperatur",
+        "description": "Gezeigt werden alle Sensoren, die zu einem Such-Muster passen. Der Ausschluss geht immer vor. In Mustern steht \\* für beliebige Zeichen.",
+        "data": {
+          "exclude": "Entitäten ausblenden",
+          "exclude_patterns": "Ausschluss-Muster",
+          "include": "Such-Muster",
+          "step": "Größe der Gruppen",
+          "warn": "Warm ab",
+          "bad": "Heiß ab"
+        },
+        "data_description": {
+          "exclude_patterns": "Beispiel: garage blendet alles aus, was dieses Wort in der Entitäts-ID hat.",
+          "include": "Danach werden die Sensoren gesucht. Möglich sind auch ganze Entitäts-IDs.",
+          "step": "Bei 5 entstehen Gruppen wie 40 bis 45 °C.",
+          "warn": "Ab diesem Wert orange.",
+          "bad": "Ab diesem Wert rot. Gleicher Wert wie „Warm ab“: nur Grün und Rot."
+        }
+      },
+      "display": {
+        "title": "Seitenleiste",
+        "data": {
+          "panel": "In der Seitenleiste anzeigen"
+        }
+      }
+    },
+    "error": {
+      "empty": "Mindestens ein Muster oder eine Entität eintragen.",
+      "order": "Die rote Grenze muss schlechter sein als die orange oder gleich."
+    }
+  }
+}

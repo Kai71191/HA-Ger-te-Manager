@@ -1,0 +1,21 @@
+{
+  "domain": "diagnose_ha_teilnehmer",
+  "name": "Diagnose HA Teilnehmer",
+  "codeowners": [
+    "@Kai71191"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/Kai71191/HA-Ger-te-Manager",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Kai71191/HA-Ger-te-Manager/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Diagnose HA Teilnehmer",
+        "description": "Shows signal strength and temperature of your devices in collapsible groups with counters. Choose which sensors are shown or hidden afterwards with the gear icon or directly in the card."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "The integration is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "menu_options": {
+          "signal": "Signal strength: filters and groups",
+          "temperature": "Temperature: filters and groups",
+          "display": "Sidebar"
+        }
+      },
+      "signal": {
+        "title": "Signal strength",
+        "description": "Shows all sensors matching a search pattern. Exclusions always win. In patterns, \\* stands for any characters.",
+        "data": {
+          "exclude": "Hide entities",
+          "exclude_patterns": "Exclude pattern",
+          "include": "Search pattern",
+          "step": "Group size",
+          "warn": "Medium from",
+          "bad": "Weak from"
+        },
+        "data_description": {
+          "exclude_patterns": "Example: garage hides everything with this word in its entity ID.",
+          "include": "Used to find the sensors. Full entity IDs work too.",
+          "step": "10 creates groups such as -80 to -89 dBm.",
+          "warn": "Orange from this value.",
+          "bad": "Red from this value. Same value as \"Medium from\": green and red only."
+        }
+      },
+      "temperature": {
+        "title": "Temperature",
+        "description": "Shows all sensors matching a search pattern. Exclusions always win. In patterns, \\* stands for any characters.",
+        "data": {
+          "exclude": "Hide entities",
+          "exclude_patterns": "Exclude pattern",
+          "include": "Search pattern",
+          "step": "Group size",
+          "warn": "Warm from",
+          "bad": "Hot from"
+        },
+        "data_description": {
+          "exclude_patterns": "Example: garage hides everything with this word in its entity ID.",
+          "include": "Used to find the sensors. Full entity IDs work too.",
+          "step": "5 creates groups such as 40 to 45 °C.",
+          "warn": "Orange from this value.",
+          "bad": "Red from this value. Same value as \"Warm from\": green and red only."
+        }
+      },
+      "display": {
+        "title": "Sidebar",
+        "data": {
+          "panel": "Show in the sidebar"
+        }
+      }
+    },
+    "error": {
+      "empty": "Enter at least one pattern or entity.",
+      "order": "The red limit must be worse than or equal to the orange one."
+    }
+  }
+}
