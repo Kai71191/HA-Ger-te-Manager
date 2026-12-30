@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -25,6 +26,7 @@ from .const import (
     TEMPERATURE,
 )
 from .settings import settings
+from .watcher import Watcher
 from .websocket import ws_modes, ws_source, ws_subscribe
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -66,6 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Integration starten."""
     entry.async_on_unload(entry.add_update_listener(_async_updated))
     await _async_updated(hass, entry)
+    await Watcher(hass, entry).async_start()
     return True
 
 
@@ -91,3 +94,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Integration beenden."""
     frontend.async_remove_panel(hass, PANEL_URL, warn_if_unknown=False)
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Gespeicherte Meldungen mit löschen."""
+    await Store(hass, 1, DOMAIN).async_remove()

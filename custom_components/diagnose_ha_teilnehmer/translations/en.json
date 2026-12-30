@@ -18,6 +18,7 @@
           "signal": "Wi-Fi: filters and groups",
           "battery": "Battery: filters and groups",
           "temperature": "Temperature: filters and groups",
+          "alerts": "Notifications",
           "display": "Sidebar"
         }
       },
@@ -78,6 +79,22 @@
           "cold": "Blue below this value.",
           "warn": "Yellow from this value.",
           "bad": "Red from this value. Same value as \"Warm from\": no yellow."
+        }
+      },
+      "alerts": {
+        "title": "Notifications",
+        "description": "Reports devices that cross a limit. 0 turns that notification off. Hidden sensors are not reported.",
+        "data": {
+          "temperature": "Temperature above",
+          "battery": "Battery below",
+          "signal": "Wi-Fi below",
+          "targets": "Notify",
+          "test": "Send a test message when saving"
+        },
+        "data_description": {
+          "battery": "Also reports devices that only know \"battery low\".",
+          "signal": "As a negative number, for example -85.",
+          "targets": "For example your phone. Without a selection the message appears in Home Assistant."
         }
       },
       "display": {

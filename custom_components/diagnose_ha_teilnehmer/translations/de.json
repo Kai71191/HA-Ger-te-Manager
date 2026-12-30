@@ -18,6 +18,7 @@
           "signal": "Wifi: Filter und Gruppen",
           "battery": "Batterie: Filter und Gruppen",
           "temperature": "Temperatur: Filter und Gruppen",
+          "alerts": "Benachrichtigungen",
           "display": "Seitenleiste"
         }
       },
@@ -78,6 +79,22 @@
           "cold": "Unter diesem Wert blau.",
           "warn": "Ab diesem Wert gelb.",
           "bad": "Ab diesem Wert rot. Gleicher Wert wie „Warm ab“: ohne Gelb."
+        }
+      },
+      "alerts": {
+        "title": "Benachrichtigungen",
+        "description": "Meldet Geräte, die eine Grenze verletzen. 0 schaltet die jeweilige Benachrichtigung aus. Ausgeblendete Sensoren werden nicht gemeldet.",
+        "data": {
+          "temperature": "Temperatur über",
+          "battery": "Batterie unter",
+          "signal": "Wifi unter",
+          "targets": "Benachrichtigung an",
+          "test": "Beim Speichern eine Testnachricht senden"
+        },
+        "data_description": {
+          "battery": "Gemeldet werden dann auch Geräte, die nur „Batterie schwach“ kennen.",
+          "signal": "Als negative Zahl, zum Beispiel -85.",
+          "targets": "Zum Beispiel dein Handy. Ohne Auswahl erscheint die Meldung in Home Assistant."
         }
       },
       "display": {

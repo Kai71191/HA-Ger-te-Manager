@@ -564,7 +564,7 @@
         );
       }).join("");
       this._put("body", `${html ? `<div class="groups">${html}</div>` : `<p class="empty">${this._query || !this._chip ? "Nichts gefunden." : "Nichts ausgeblendet."}</p>`}
-        <button class="more" data-key="more" data-settings><ha-icon icon="mdi:cog"></ha-icon>Muster, Gruppen und Grenzwerte einstellen</button>`);
+        <button class="more" data-key="more" data-settings><ha-icon icon="mdi:cog"></ha-icon>Muster, Grenzwerte und Benachrichtigungen einstellen</button>`);
     }
     _sources(kind) {
       const counts = new Map();

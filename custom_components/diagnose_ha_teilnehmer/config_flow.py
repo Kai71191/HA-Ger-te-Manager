@@ -20,12 +20,17 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
 )
 
 from .const import (
     BATTERY,
+    CONF_ALERTS,
     CONF_BAD,
     CONF_COLD,
     CONF_EXCLUDE,
@@ -34,13 +39,17 @@ from .const import (
     CONF_KEEP,
     CONF_PANEL,
     CONF_STEP,
+    CONF_TARGETS,
     CONF_WARN,
     DOMAIN,
     NAME,
     SIGNAL,
     TEMPERATURE,
 )
-from .settings import clean_patterns, settings
+from .notifier import available_targets, async_notify
+from .settings import alerts, clean_patterns, settings
+
+CONF_TEST = "test"
 
 
 def _number(low: int, high: int, unit: str) -> NumberSelector:
@@ -118,7 +127,8 @@ class ManagerOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Bereich wählen."""
         return self.async_show_menu(
-            step_id="init", menu_options=[SIGNAL, BATTERY, TEMPERATURE, "display"]
+            step_id="init",
+            menu_options=[SIGNAL, BATTERY, TEMPERATURE, CONF_ALERTS, "display"],
         )
 
     async def async_step_signal(
@@ -185,6 +195,47 @@ class ManagerOptionsFlow(OptionsFlow):
                 current if user_input is None else user_input,
             ),
             errors=errors,
+        )
+
+    async def async_step_alerts(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Benachrichtigungen, 0 schaltet eine Grenze aus."""
+        current = alerts(self.config_entry)
+        if user_input is not None:
+            data = {key: int(user_input[key]) for key in (TEMPERATURE, BATTERY, SIGNAL)}
+            data[CONF_TARGETS] = user_input.get(CONF_TARGETS, [])
+            if user_input[CONF_TEST]:
+                message = "Testnachricht: Die Benachrichtigung funktioniert."
+                await async_notify(self.hass, data[CONF_TARGETS], NAME, message)
+            return self.async_create_entry(
+                data={**self.config_entry.options, CONF_ALERTS: data}
+            )
+        targets = dict(available_targets(self.hass))
+        for value in current[CONF_TARGETS]:
+            # Ein zurzeit fehlendes Ziel soll beim Speichern nicht verloren gehen
+            targets.setdefault(value, value.split(":", 1)[-1])
+        schema = vol.Schema(
+            {
+                vol.Required(TEMPERATURE): _number(0, 300, "°"),
+                vol.Required(BATTERY): _number(0, 100, "%"),
+                vol.Required(SIGNAL): _number(-120, 0, "dBm"),
+                vol.Optional(CONF_TARGETS): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(value=value, label=label)
+                            for value, label in targets.items()
+                        ],
+                        multiple=True,
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(CONF_TEST, default=False): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id=CONF_ALERTS,
+            data_schema=self.add_suggested_values_to_schema(schema, current),
         )
 
     async def async_step_display(

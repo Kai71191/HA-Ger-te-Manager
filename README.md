@@ -9,6 +9,7 @@ Zeigt Wifi-Signal, Batteriestand und Temperatur deiner Geräte in einer Liste, e
 - **Zähler oben antippen:** zeigt nur schwache, fast leere, heiße, kalte oder nicht erreichbare Geräte
 - **Suche:** nach Name, Bereich oder Entität
 - **Ausblenden:** einzelne Werte, ganze Geräte, ganze Integrationen oder per Muster
+- **Benachrichtigungen:** bei zu hoher Temperatur, schwacher Batterie oder schwachem Wifi
 - **Seite in der Seitenleiste** und **Karte fürs Dashboard**
 
 Die Integration legt keine Entitäten an und schreibt nichts in die Datenbank. Benötigt Home Assistant 2026.10 oder neuer.
@@ -79,6 +80,22 @@ Beides sehen nur Administratoren.
 - Ein Wert genau auf der Grenze gehört bei der Temperatur zur höheren Gruppe: 45,0 °C steht in 45 bis 50 °C.
 - „Nicht erreichbar“ sammelt Sensoren ohne Wert, „Mit anderer Einheit“ zum Beispiel ein Signal in Prozent.
 - Die Einstellungen gelten für alle Karten und die Seitenleiste. Diese lässt sich über das Zahnrad abschalten.
+
+## Benachrichtigungen
+
+**Einstellungen > Geräte & Dienste > Wifi Geräte Manager** öffnen, das Zahnrad antippen und „Benachrichtigungen“ wählen.
+
+| Einstellung | Vorgabe | Gemeldet wird | Muss anhalten | Erneut erst nach Erholung auf |
+| --- | --- | --- | --- | --- |
+| Temperatur über | 55 ° | mehr als 55 ° | 1 Minute | 52 ° |
+| Batterie unter | 10 % | weniger als 10 % oder „Batterie schwach“ | 5 Minuten | 15 % |
+| Wifi unter | 0 (aus) | zum Beispiel weniger als -85 dBm | 10 Minuten | -80 dBm |
+
+- **0 schaltet die jeweilige Benachrichtigung aus.**
+- „Benachrichtigung an“ legt die Ziele fest, zum Beispiel dein Handy. Ohne Auswahl erscheint die Meldung in Home Assistant.
+- Mit „Beim Speichern eine Testnachricht senden“ prüfst du, ob sie ankommt.
+- Jedes Gerät wird einmal gemeldet, mehrere gleichzeitig in einer Nachricht. Ein Neustart wiederholt nichts.
+- Ausgeblendete Sensoren werden nicht gemeldet.
 
 ## Gestaltung
 

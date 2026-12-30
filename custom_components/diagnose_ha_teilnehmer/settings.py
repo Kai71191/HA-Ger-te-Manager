@@ -7,7 +7,9 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 
 from .const import (
+    ALERT_DEFAULTS,
     CATEGORIES,
+    CONF_ALERTS,
     CONF_EXCLUDE,
     CONF_EXCLUDE_SOURCES,
     CONF_KEEP,
@@ -21,6 +23,11 @@ def settings(entry: ConfigEntry) -> dict[str, dict[str, Any]]:
         category: {**DEFAULTS[category], **entry.options.get(category, {})}
         for category in CATEGORIES
     }
+
+
+def alerts(entry: ConfigEntry) -> dict[str, Any]:
+    """Grenzen und Ziele der Benachrichtigungen, ergänzt um Vorgaben."""
+    return {**ALERT_DEFAULTS, **entry.options.get(CONF_ALERTS, {})}
 
 
 def clean_patterns(patterns: list[str]) -> list[str]:

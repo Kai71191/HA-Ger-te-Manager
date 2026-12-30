@@ -26,6 +26,8 @@ CONF_COLD = "cold"
 CONF_WARN = "warn"
 CONF_BAD = "bad"
 CONF_PANEL = "panel"
+CONF_ALERTS = "alerts"
+CONF_TARGETS = "targets"
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     SIGNAL: {
@@ -63,4 +65,12 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         CONF_WARN: 40,
         CONF_BAD: 50,
     },
+}
+
+# 0 schaltet die Benachrichtigung aus
+ALERT_DEFAULTS: dict[str, Any] = {
+    TEMPERATURE: 55,
+    BATTERY: 10,
+    SIGNAL: 0,
+    CONF_TARGETS: [],
 }
