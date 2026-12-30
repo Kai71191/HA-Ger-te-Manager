@@ -37,9 +37,10 @@ Im Dashboard **Karte hinzufügen** und „Wifi Geräte Manager“ wählen, oder 
 type: custom:wifi-geraete-manager-card
 ansicht: alle        # alle, signal, batterie oder temperatur
 sortierung: signal   # anfangs sortiert nach signal, batterie oder temperatur
-titel: Meine Geräte  # optional, "" blendet die Überschrift aus
+titel: Meine Geräte  # optional, ohne Angabe keine Überschrift
 offen: false         # true: Gruppen sind anfangs aufgeklappt
 filter: true         # false: kein Ausblenden in der Karte
+zoom: 0.7            # Größe der Karte, 0.5 bis 3
 ```
 
 Ein Tippen auf einen Wert öffnet dessen Verlauf. Karten mit dem früheren Namen `custom:diagnose-ha-teilnehmer-card` funktionieren weiter.
@@ -99,7 +100,7 @@ Beides sehen nur Administratoren.
 
 ## Gestaltung
 
-Aufbau und Aussehen lehnen sich an [Zigbee2MQTT Manager](https://github.com/Meine-smarte-Welt/zigbee2mqtt_manager) und [Matter Manager](https://github.com/Meine-smarte-Welt/matter_manager) an. Farben und Schrift kommen aus deinem Home-Assistant-Design.
+Aufbau und Aussehen lehnen sich an [Zigbee2MQTT Manager](https://github.com/Meine-smarte-Welt/zigbee2mqtt_manager) und [Matter Manager](https://github.com/Meine-smarte-Welt/matter_manager) an. Farben und Schrift kommen aus deinem Home-Assistant-Design. Alle drei Karten kennen die Einstellung `zoom`: Mit demselben Wert sind sie gleich groß. Diese Karte beginnt auf dem Dashboard mit 0,7, die Seite in der Seitenleiste zeigt volle Größe.
 
 ## Entwicklung
 

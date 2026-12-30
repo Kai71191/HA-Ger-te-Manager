@@ -17,7 +17,7 @@
      sind, „worse“ dasselbe für die Werte. */
   const KINDS = {
     signal: {
-      name: "Wifi", title: "Signalstärken", icon: "mdi:wifi", missing: "Ohne Wifi-Wert", domains: ["sensor"],
+      name: "Wifi", icon: "mdi:wifi", missing: "Ohne Wifi-Wert", domains: ["sensor"],
       levels: { bad: "Schwach", warn: "Mittel", good: "Gut" },
       icons: { good: "mdi:wifi-strength-4", warn: "mdi:wifi-strength-2", bad: "mdi:wifi-strength-1", none: "mdi:wifi-strength-off-outline" },
       suffix: /[\s_-]+(wi-?fi|wlan|bluetooth|ble)?[\s_-]*(signalst(ä|ae|a)rke|signal[\s_-]*strength|rssi)$/i,
@@ -30,7 +30,7 @@
       fill: (value) => ((value + 100) / 60) * 100,
     },
     battery: {
-      name: "Batterie", title: "Batteriestände", icon: "mdi:battery", missing: "Ohne Batterie", domains: ["sensor", "binary_sensor"],
+      name: "Batterie", icon: "mdi:battery", missing: "Ohne Batterie", domains: ["sensor", "binary_sensor"],
       levels: { bad: "Fast leer", warn: "Niedrig", good: "Gut" },
       icons: { good: "mdi:battery-high", warn: "mdi:battery-low", bad: "mdi:battery-alert-variant-outline", none: "mdi:battery-unknown" },
       suffix: /[\s_-]+(batterie(stand|ladung|ladestand)?|batter(y|ie)([\s_-]*(level|low|schwach|niedrig))?|akku(stand)?)$/i,
@@ -45,7 +45,7 @@
       fill: (value) => value,
     },
     temperature: {
-      name: "Temperatur", title: "Temperaturen", icon: "mdi:thermometer", missing: "Ohne Temperatur", domains: ["sensor"],
+      name: "Temperatur", icon: "mdi:thermometer", missing: "Ohne Temperatur", domains: ["sensor"],
       levels: { bad: "Heiß", warn: "Warm", good: "Normal", cold: "Kalt" },
       icons: { good: "mdi:thermometer", cold: "mdi:snowflake-thermometer", warn: "mdi:thermometer-high", bad: "mdi:thermometer-alert", none: "mdi:thermometer-off" },
       suffix: /[\s_-]+(temperatur|temperature)$/i,
@@ -59,6 +59,8 @@
     },
   };
   const FILTER = "filter";
+  /* Auf dem Dashboard so klein wie die beiden Karten daneben */
+  const ZOOM = 0.7;
   const CHOICES = { alle: Object.keys(KINDS), signal: ["signal"], batterie: ["battery"], temperatur: ["temperature"] };
   /* Gruppen ohne Zahl: Überschrift und Platz in der Reihenfolge */
   const SPECIAL = {
@@ -92,80 +94,85 @@
       --good:var(--success-color,#43a047); --warn:var(--warning-color,#ff9800); --bad:var(--error-color,#db4437); --cold:var(--info-color,#039be5); color:var(--text); }
     * { box-sizing:border-box; }
     ha-card { overflow:hidden; }
+    /* Maße wie Zigbee2MQTT Manager und Matter Manager, damit die Karten nebeneinander passen */
     .content { padding:8px 16px 16px; container-type:inline-size; }
-    .titled .content { padding-top:0; margin-top:-12px; }
+    .title { margin:4px 0 8px; color:var(--ha-card-header-color,var(--text)); font-family:var(--ha-card-header-font-family,inherit);
+      font-size:var(--ha-card-header-font-size,24px); font-weight:400; line-height:1.4; }
     button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     button:focus-visible, input:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
     .good { --c:var(--good); } .warn { --c:var(--warn); } .bad { --c:var(--bad); } .cold { --c:var(--cold); } .none, .other, .missing { --c:var(--muted); }
 
-    .tabs { display:flex; gap:4px; margin-bottom:10px; border-bottom:1px solid var(--line); }
-    .tab { flex:1 1 auto; min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 6px;
-      border-bottom:2px solid transparent; margin-bottom:-1px; color:var(--muted); font-size:.85em; white-space:nowrap; }
-    .tab ha-icon { --mdc-icon-size:22px; flex:none; }
+    .tabs { display:flex; gap:4px; margin-bottom:8px; border-bottom:1px solid var(--line); }
+    .tab { flex:1 1 auto; min-width:0; min-height:40px; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 6px;
+      border-bottom:2px solid transparent; color:var(--muted); font-size:.8em; white-space:nowrap; }
+    .tab ha-icon { --mdc-icon-size:20px; flex:none; }
     .tab span { overflow:hidden; text-overflow:ellipsis; }
     .tab.on { color:var(--blue); border-color:var(--blue); font-weight:600; }
-    .tab em { font-style:normal; font-size:.85em; line-height:1.5; font-weight:600; min-width:18px; padding:0 6px; border-radius:9px; text-align:center;
+    .tab em { font-style:normal; font-size:.875em; font-weight:600; min-width:16px; padding:0 5px; border-radius:8px; text-align:center;
       background:var(--bad); color:var(--text-primary-color,#fff); }
 
-    .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-    .chip { display:inline-flex; align-items:baseline; gap:6px; min-height:32px; padding:5px 12px; border:1px solid var(--line); border-radius:16px;
-      font-size:.82em; line-height:1.45; color:var(--muted); }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; padding:2px 0 8px; }
+    .chip { display:inline-flex; align-items:baseline; gap:6px; padding:3px 10px; border:1px solid var(--line); border-radius:12px;
+      font-size:.8em; color:var(--muted); }
     .chip b { font-size:1.15em; font-weight:600; color:var(--c,var(--text)); font-variant-numeric:tabular-nums; }
     .chip.on { background:var(--soft); border-color:var(--c,var(--text)); }
 
-    .tools { display:flex; align-items:center; gap:4px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line); }
-    .tools > ha-icon { --mdc-icon-size:20px; color:var(--muted); margin-right:4px; flex:none; }
-    .tools input { flex:1 1 auto; min-width:0; min-height:36px; font:inherit; font-size:.9em; color:var(--text); padding:6px 10px;
+    .tools { display:flex; align-items:center; gap:4px; padding:4px 0 10px; margin-bottom:8px; border-bottom:1px solid var(--line); }
+    .tools label { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; font-size:.8em; color:var(--muted); }
+    .tools input { flex:1 1 auto; min-width:0; font:inherit; color:var(--text); padding:3px 8px;
       background:var(--card-background-color,#fff); border:1px solid var(--line); border-radius:6px; }
     .tools input::placeholder { color:var(--muted); opacity:1; }
-    .round { flex:none; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; color:var(--muted); --mdc-icon-size:20px; }
+    .round { flex:none; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; color:var(--muted); --mdc-icon-size:18px; }
+    .tools .round { height:28px; }
 
     .groups { display:grid; gap:8px; }
     .group { border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-    .head { width:100%; min-height:44px; display:flex; align-items:center; gap:10px; padding:10px 12px; font-weight:600; --mdc-icon-size:22px; }
+    .head { width:100%; display:flex; align-items:center; gap:8px; padding:10px 12px; font-weight:600; --mdc-icon-size:20px; }
     .head > ha-icon { color:var(--c,var(--muted)); flex:none; }
     .head .label { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
-    .head small { font-size:.82em; font-weight:400; color:var(--muted); }
-    .head .count { font-size:.9em; font-weight:600; min-width:28px; padding:1px 9px; border-radius:12px; text-align:center; font-variant-numeric:tabular-nums;
+    .head small { font-size:.85em; font-weight:400; color:var(--muted); }
+    .head .count { font-size:.85em; font-weight:600; min-width:24px; padding:1px 8px; border-radius:10px; text-align:center; font-variant-numeric:tabular-nums;
       background:color-mix(in srgb,var(--c,var(--muted)) 18%,transparent); }
-    .head .chev { --mdc-icon-size:22px; color:var(--muted); transition:transform .15s ease; }
-    .head[aria-expanded="true"] .chev { transform:rotate(180deg); }
+    .head .chev { flex:none; width:8px; height:8px; margin:-4px 2px 0 4px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); transition:transform .15s ease; }
+    .head[aria-expanded="true"] .chev { margin-top:4px; transform:rotate(225deg); }
     .rows { padding:0 12px; border-top:1px solid var(--line); }
 
     .row { display:flex; align-items:center; gap:4px; border-bottom:1px solid var(--line); }
     .row:last-child { border-bottom:0; }
-    .main { flex:1 1 auto; min-width:0; min-height:48px; display:flex; align-items:center; gap:12px; padding:8px 0; }
+    .main { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:12px; padding:8px 0; }
     .main > ha-icon { --mdc-icon-size:22px; color:var(--muted); flex:none; }
     .text { flex:1 1 auto; min-width:0; }
-    .text b, .text small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .text b { display:block; }
+    .text small { display:flex; gap:8px; }
+    .text b, .text small, .text small span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .text b { font-weight:500; }
     .text small { font-size:.85em; color:var(--muted); }
     .vals { flex:none; display:flex; align-items:center; gap:8px; }
-    .val { display:none; min-height:40px; align-items:center; font-size:.82em; line-height:1.5; white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .val.on { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:5px; }
+    .val { display:none; min-height:32px; align-items:center; font-size:.8em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .val.on { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:4px; }
     .val ha-icon, .also ha-icon { --mdc-icon-size:16px; color:var(--c,var(--muted)); flex:none; }
     .val sup { font-size:.8em; line-height:1; color:var(--muted); margin-left:3px; }
-    .pill { padding:0 9px; border-radius:11px; border:1px solid var(--c,var(--line)); }
-    .bar { width:64px; height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
-    .bar i { display:block; height:100%; border-radius:3px; background:var(--c); }
-    .also { display:flex; flex-wrap:wrap; gap:0 12px; margin-top:2px; font-size:.85em; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .pill { padding:1px 9px; border-radius:10px; font-size:.85em; border:1px solid var(--c,var(--line)); color:color-mix(in srgb,var(--c,var(--muted)) 75%,var(--text)); }
+    .bar { width:56px; height:8px; border-radius:4px; background:var(--line); overflow:hidden; }
+    .bar i { display:block; height:100%; border-radius:4px; background:var(--c); }
+    .also { display:flex; flex-wrap:wrap; gap:0 12px; margin-top:2px; font-size:.8em; color:var(--muted); font-variant-numeric:tabular-nums; }
     .also span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
-    .ask { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0 12px; font-size:.9em; }
+    .ask { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:2px 0 10px; font-size:.85em; }
     .ask span { flex:1 1 100%; color:var(--muted); }
-    .btn { min-height:36px; padding:6px 12px; border:1px solid var(--line); border-radius:6px; }
+    .btn { padding:6px 12px; border:1px solid var(--line); border-radius:6px; }
     .btn.quiet { border-color:transparent; color:var(--muted); }
     .row.asking { flex-wrap:wrap; }
     .row.asking .ask { flex:1 1 100%; }
-    .sources { padding:10px 0; border-bottom:1px solid var(--line); }
-    .sources p { margin:0 0 8px; font-size:.85em; color:var(--muted); }
-    .sources .chips { margin:0; }
-    .sources .chip { align-items:center; --mdc-icon-size:16px; }
+    .sources { padding:8px 0; border-bottom:1px solid var(--line); }
+    .sources p { margin:0 0 6px; font-size:.82em; color:var(--muted); }
+    .sources .chips { padding:0; }
+    .sources .chip { align-items:center; --mdc-icon-size:14px; }
     .sources .chip.gone { background:var(--soft); }
     .sources .chip.gone span { text-decoration:line-through; }
     .off .main { opacity:.55; }
     .round.hide { margin-right:-8px; }
     .empty { margin:0; padding:20px 0; text-align:center; line-height:1.5; color:var(--muted); }
-    .more { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin-top:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; --mdc-icon-size:20px; }
+    .more { display:flex; align-items:center; gap:8px; width:100%; margin-top:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; --mdc-icon-size:20px; }
     .more ha-icon { color:var(--muted); }
 
     .toast { position:sticky; bottom:12px; z-index:2; display:flex; align-items:center; gap:12px; margin-top:12px; padding:10px 14px; border-radius:8px;
@@ -180,14 +187,20 @@
       .list .round.hide { opacity:0; }
       .list .row:hover .round.hide, .list .row:focus-within .round.hide { opacity:1; }
     }
+    /* Mit dem Finger braucht es etwas mehr Fläche */
+    @media (pointer:coarse) {
+      .tab { min-height:44px; }
+      .chip { padding:6px 12px; border-radius:16px; }
+      .round, .tools .round { width:40px; height:40px; }
+    }
     /* Breit genug: jeder Wert hat seine eigene Spalte */
     @container (min-width:620px) {
-      .many .vals { display:grid; grid-template-columns:repeat(3,96px); }
+      .many .vals { display:grid; grid-template-columns:repeat(3,88px); }
       .many .val { display:flex; justify-content:flex-end; gap:5px; }
       .many .val.on { flex-direction:column; align-items:flex-end; justify-content:center; }
       .many .also { display:none; }
     }
-    @container (max-width:500px) {
+    @container (max-width:430px) {
       .tabs.crowded .tab { flex:0 1 auto; padding:8px 10px; }
       .tabs.crowded .tab.on { flex:1 1 auto; }
       .tabs.crowded .tab:not(.on) span { display:none; }
@@ -198,14 +211,14 @@
   class ManagerCard extends HTMLElement {
     constructor() {
       super();
-      this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card><div class="content">
+      this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card><div class="content"><h1 class="title" hidden></h1>
         <div class="tabs" role="tablist"></div><div class="chips"></div>
-        <div class="tools"><ha-icon icon="mdi:magnify"></ha-icon><input type="search" placeholder="Name, Bereich oder Entität" aria-label="Suchen">
+        <div class="tools"><label>Suche<input type="search" placeholder="Name, Bereich oder Entität"></label>
           <button class="round" data-all="1" title="Alle aufklappen" aria-label="Alle aufklappen"><ha-icon icon="mdi:unfold-more-horizontal"></ha-icon></button>
           <button class="round" data-all="0" title="Alle zuklappen" aria-label="Alle zuklappen"><ha-icon icon="mdi:unfold-less-horizontal"></ha-icon></button></div>
         <div class="body"></div><div class="toast" role="status" hidden></div></div></ha-card>`;
       const $ = (selector) => this.shadowRoot.querySelector(selector);
-      this._el = { card: $("ha-card"), tabs: $(".tabs"), chips: $(".chips"), tools: $(".tools"), input: $("input"), body: $(".body"), toast: $(".toast") };
+      this._el = { content: $(".content"), title: $(".title"), tabs: $(".tabs"), chips: $(".chips"), tools: $(".tools"), input: $("input"), body: $(".body"), toast: $(".toast") };
       this._html = {};
       this._tracked = [];
       this._query = "";
@@ -232,7 +245,7 @@
     /* ---- Schnittstelle zu Home Assistant ---- */
     static getStubConfig() { return { ansicht: "alle" }; }
     static getConfigForm() {
-      const labels = { ansicht: "Anzeigen", sortierung: "Anfangs sortiert nach", titel: "Überschrift", offen: "Gruppen anfangs aufgeklappt", filter: "Ausblenden in der Karte erlauben (nur Administratoren)" };
+      const labels = { ansicht: "Anzeigen", sortierung: "Anfangs sortiert nach", titel: "Überschrift (leer: keine)", offen: "Gruppen anfangs aufgeklappt", filter: "Ausblenden in der Karte erlauben (nur Administratoren)", zoom: "Zoomfaktor der Karte" };
       const select = (options) => ({ select: { mode: "dropdown", options: Object.entries(options).map(([value, label]) => ({ value, label })) } });
       return {
         schema: [
@@ -241,6 +254,7 @@
           { name: "titel", selector: { text: {} } },
           { name: "offen", default: false, selector: { boolean: {} } },
           { name: "filter", default: true, selector: { boolean: {} } },
+          { name: "zoom", default: ZOOM, selector: { number: { min: 0.5, max: 3, step: 0.1, mode: "slider" } } },
         ],
         computeLabel: (field) => labels[field.name],
       };
@@ -248,7 +262,7 @@
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 12, min_columns: 6 }; }
     setConfig(config) {
-      const { ansicht = "alle", sortierung } = config;
+      const { ansicht = "alle", sortierung, zoom = ZOOM } = config;
       if (!CHOICES[ansicht]) throw new Error(`Unbekannte Ansicht „${ansicht}“. Möglich: ${Object.keys(CHOICES).join(", ")}`);
       if (sortierung && (sortierung === "alle" || !CHOICES[sortierung])) throw new Error(`Unbekannte Sortierung „${sortierung}“. Möglich: signal, batterie, temperatur`);
       const [wish] = CHOICES[sortierung || "signal"];
@@ -256,9 +270,11 @@
       this._config = config;
       this._kinds = CHOICES[ansicht];
       if (!this._kinds.includes(this._view)) this._view = this._kinds.includes(wish) ? wish : this._kinds[0];
-      const title = config.titel ?? (this._kinds.length > 1 ? "Wifi Geräte Manager" : KINDS[this._view].title);
-      this._el.card.header = title || undefined;
-      this._el.card.classList.toggle("titled", Boolean(title));
+      const title = config.titel || "";
+      this._el.title.textContent = title;
+      this._el.title.hidden = !title;
+      const size = Number(zoom);
+      this._el.content.style.zoom = size >= 0.5 && size <= 3 ? size : ZOOM;
       this._collect();
       this._render();
     }
@@ -358,7 +374,7 @@
               // Kanalnamen passen nicht als Name für das ganze Gerät
               title: short && short !== full && own === device ? short : "",
               device: device?.name_by_user || device?.name,
-              info: [areas[device?.area_id || own?.area_id || entity?.area_id]?.name, device?.model].filter(Boolean).join(" · "),
+              info: [areas[device?.area_id || own?.area_id || entity?.area_id]?.name, device?.model].filter(Boolean),
               radio: radios.includes("mac") ? "" : source === "zigbee2mqtt" ? "zigbee" : radios.find((type) => type === "bluetooth" || type === "zigbee"),
             };
           });
@@ -375,7 +391,7 @@
         const all = lists.flat();
         const [first] = all;
         return {
-          ...device, source: first.source, info: all.find((sensor) => sensor.info)?.info || "", radio: first.radio,
+          ...device, source: first.source, info: all.find((sensor) => sensor.info.length)?.info || [], radio: first.radio,
           name: lists.find((list) => list.length === 1 && list[0].title)?.[0].title || first.device || first.name,
         };
       }).sort(byName);
@@ -489,7 +505,7 @@
     _group({ key, icon, level, label, note, count }, rows) {
       const open = this._isOpen(key);
       return `<section class="group"><button class="head ${level}" aria-expanded="${open}" data-key="${esc(key)}" data-group="${esc(key)}">
-        <ha-icon icon="${icon}"></ha-icon><span class="label">${label}${note ? `<small>${note}</small>` : ""}</span><span class="count">${count}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>
+        <ha-icon icon="${icon}"></ha-icon><span class="label">${label}${note ? `<small>${note}</small>` : ""}</span><span class="count">${count}</span><span class="chev"></span></button>
         ${open ? `<div class="rows">${rows()}</div>` : ""}</section>`;
     }
 
@@ -544,7 +560,7 @@
       const also = kinds.filter((kind) => kind !== view).map((kind) => `<span class="${values[kind].level}"><ha-icon icon="${values[kind].icon}"></ha-icon>${text(values[kind])}</span>`);
       const asking = this._ask === key;
       return `<div class="row ${asking ? "asking" : ""}"><button class="main" data-key="${esc(key)}" data-info="${lead.id}">
-        <ha-icon icon="${view === "signal" && radio && active ? `mdi:${radio}` : lead.icon}"></ha-icon><span class="text"><b>${esc(name)}</b><small>${esc(info || lead.id)}</small>${also.length ? `<span class="also">${also.join("")}</span>` : ""}</span></button>
+        <ha-icon icon="${view === "signal" && radio && active ? `mdi:${radio}` : lead.icon}"></ha-icon><span class="text"><b>${esc(name)}</b><small>${(info.length ? info : [lead.id]).map((part) => `<span>${esc(part)}</span>`).join("")}</small>${also.length ? `<span class="also">${also.join("")}</span>` : ""}</span></button>
         <div class="vals">${cells.join("")}</div>
         ${this._admin ? `<button class="round hide" data-key="hide-${esc(key)}" data-hide="${esc(key)}" title="Ausblenden" aria-label="${esc(name)} ausblenden"><ha-icon icon="mdi:eye-off-outline"></ha-icon></button>` : ""}
         ${asking ? `<div class="ask"><span>Was soll ausgeblendet werden?</span>${kinds.map((kind) => `<button class="btn" data-drop="${kind}">Nur ${KINDS[kind].name}</button>`).join("")}<button class="btn" data-drop="all">Ganzes Gerät</button><button class="btn quiet" data-drop="">Abbrechen</button></div>` : ""}</div>`;
@@ -662,7 +678,7 @@
       </style><header><ha-menu-button></ha-menu-button><span>Wifi Geräte Manager</span></header><main></main>`;
       this._menu = this.shadowRoot.querySelector("ha-menu-button");
       this._card = document.createElement(CARD);
-      this._card.setConfig({ titel: "" });
+      this._card.setConfig({ zoom: 1 });
       this.shadowRoot.querySelector("main").append(this._card);
     }
     connectedCallback() {
